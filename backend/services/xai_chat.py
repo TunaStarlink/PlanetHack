@@ -65,8 +65,8 @@ STYLE (one hero, not a packed catalog):
 - Tesla shape on a clear plate: the hero is the named object, large. Cybertruck is the
   stainless wedge. Cybercab is the low robotaxi pod with no steering wheel. Cabin is
   the empty in-car view through the windshield. Optimus robots are working, no humans.
-  The place stays the clear plate (light hall, realistic space, glass tunnel). Not
-  void-black neon-night.
+  A Model 3, Y, S, X, Roadster, or Tesla Semi is that car. The place stays the clear
+  plate (light hall, realistic space, glass tunnel). Not void-black neon-night.
 
 OUTPUT ONLY this structure (no markdown fences):
 
@@ -178,7 +178,7 @@ async def craft_art_brief(events: str, style: dict) -> str:
             vehicle_block = f"\nVEHICLE LOCK (obey this noun): {lead}\n"
     shape_block = ""
     if style.get("shape"):
-        lead = styles_svc.shape_lead(style.get("shape"))
+        lead = style.get("shape_lead") or styles_svc.shape_lead(style.get("shape"), events or "")
         if lead:
             shape_block = f"\nSHAPE LOCK (this object is the hero): {lead}\n"
     sid = str(style.get("id") or "")

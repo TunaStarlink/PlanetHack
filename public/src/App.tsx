@@ -252,6 +252,7 @@ export default function App() {
         onLive={goLive}
         generation={generation}
         hold={plateOpen || Boolean(fault)}
+        open={plateOpen}
         kicker={page?.kicker ?? null}
         homeHref={missing ? "/" : null}
       />

@@ -13,6 +13,8 @@ type Props = {
   generation: number;
   /** Plate is open: keep the page text up while the channel changes. */
   hold?: boolean;
+  /** The plate is open full screen. CC turns the text on and off. */
+  open?: boolean;
   /** Replaces the Planet Hack mark on a dead channel. */
   kicker?: string | null;
   /** Real navigation off a missing plate. A button can leave the address stuck. */
@@ -51,6 +53,7 @@ export function LowerThird({
   hintLabel = "new pass",
   generation,
   hold = false,
+  open = false,
   kicker = null,
   homeHref = null,
 }: Props) {
@@ -82,13 +85,15 @@ export function LowerThird({
   }, [generation]);
 
   useEffect(() => {
-    setCaptionsOn(false);
-  }, [post?.id]);
+    // Wide fullscreen starts with the text on. A phone keeps it behind CC.
+    setCaptionsOn(Boolean(open && !compact));
+  }, [post?.id, open, compact]);
 
   const stamp = post ? when(post.at) : "";
+  const ccMode = (compact || open) && !kicker;
   const shown = kicker
     ? faultIn
-    : compact
+    : ccMode
       ? !post || captionsOn
       : hold || (post ? visible : true);
   const sheet = compact && captionsOn && !kicker;
@@ -100,7 +105,7 @@ export function LowerThird({
 
   return (
     <>
-      {compact && post && !kicker ? (
+      {ccMode && post ? (
         <button
           type="button"
           className={captionsOn ? "cc on" : "cc"}

@@ -183,6 +183,10 @@ async def run_generate(
                 lane=style.get("lane"),
                 style_id=style["id"],
             )
+            # A robotaxi, Cybercab, or other Tesla shape in the story wins over
+            # a style that was chosen before the wire was read.
+            if styles.shape_kind(styles.primary_line(events)):
+                style = styles.style_for_story(events)
         _stamp_style(meta, style)
         meta["events"] = events
         meta["events_source"] = events_source

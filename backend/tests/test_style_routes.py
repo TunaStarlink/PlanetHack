@@ -154,7 +154,7 @@ class StoryRoutes(unittest.TestCase):
         for n in range(8):
             rows.append({"title": f"Tesla FSD v15 rollout note {n}", "published_at": f"2026-11-22T1{n}:00:00+00:00"})
         rows.append({
-            "title": "Tesla plans Model Y without a steering wheel or pedals",
+            "title": "A new radio telescope array opens in the Atacama desert",
             "published_at": "2026-11-22T09:00:00+00:00",
         })
         kept = _take_balanced(rows, limit=5, per_core=2)
@@ -237,6 +237,24 @@ class StoryRoutes(unittest.TestCase):
         self.assertEqual(cabin["shape"], "cabin")
         cabin_prompt = build_imagine_prompt("SHOT: ignore.\n", cabin).lower()
         self.assertIn("in-car view", cabin_prompt)
+        review = "Tesla Model Y L review: Family SUV’s tech dazzles but it lacks some soul"
+        self.assertEqual(shape_kind(review), "car")
+        self.assertEqual(core_for_story(review), "tesla-shape")
+        y = style_for_story(review, recent=[])
+        self.assertEqual(y["shape"], "car")
+        self.assertEqual(y["version"], "clear")
+        y_prompt = build_imagine_prompt("SHOT: An empty hall.\n", y, review).lower()
+        self.assertIn("model y l", y_prompt)
+        self.assertIn("no grille", y_prompt)
+        self.assertNotIn("neon-night", y_prompt)
+        robotaxi = "Tesla Robotaxi Valuation Needs $78B in Free Cash Flow - shattered.io"
+        self.assertEqual(shape_kind(robotaxi), "cybercab")
+        self.assertEqual(core_for_story(robotaxi), "tesla-shape")
+        self.assertEqual(shape_kind("Tesla robo-taxi service starts in Austin"), "cybercab")
+        cab = style_for_story(robotaxi, recent=[])
+        cab_prompt = build_imagine_prompt("SHOT: ignore.\n", cab, robotaxi).lower()
+        self.assertIn("cybercab", cab_prompt)
+        self.assertIn("no steering wheel", cab_prompt)
         self.assertIn("no driver", cabin_prompt)
         inside = style_for_story(
             "A look inside the Cybertruck cabin from the driver's view.",

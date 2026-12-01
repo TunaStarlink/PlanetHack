@@ -87,7 +87,10 @@ _AI_RE = re.compile(
 # Tesla hardware that should appear as itself. Checked before the AI lane,
 # which also names Optimus, robotaxi, and FSD.
 _CYBERTRUCK_RE = re.compile(r"\bcyber[\s-]*trucks?\b", re.I)
-_CYBERCAB_RE = re.compile(r"\bcyber[\s-]*cabs?\b|\brobotaxis?\b", re.I)
+_CYBERCAB_RE = re.compile(
+    r"\bcyber[\s-]*cabs?\b|\brobotaxis?\b|\brobo[\s-]+taxis?\b",
+    re.I,
+)
 _ROBOT_RE = re.compile(
     r"\b(optimus|tesla\s*bots?|tesla\s*robots?|humanoid\s*robots?)\b",
     re.I,
@@ -98,6 +101,10 @@ _CABIN_RE = re.compile(
     re.I,
 )
 _FSD_RE = re.compile(r"\bfsd\b|full self[- ]?driving", re.I)
+_TESLA_CAR_RE = re.compile(
+    r"\bmodels?\s*[3syx]\b|\btesla\s+roadsters?\b|\btesla\s+semis?\b",
+    re.I,
+)
 _TESLA_CONTEXT_RE = re.compile(
     r"\b(tesla|cyber(?:truck|cab)?s?|fsd|robotaxis?|optimus)\b",
     re.I,
@@ -168,6 +175,11 @@ _SHAPE_LEAD = {
         "white-and-black humanoids, visible joints, real hands. One carries a crate, one "
         "walks, one works a station. No humans beside them. Not a statue, not a toy, not a "
         "generic android, not a rocket."
+    ),
+    "car": (
+        "The hero is a real Tesla car, large in the frame. Smooth closed nose, no grille, "
+        "glass roof, flush handles. Empty. It sits in the place described next. "
+        "Not a Cybertruck, not a van, not a rocket."
     ),
 }
 
@@ -426,9 +438,10 @@ def vehicle_kind(text: str) -> str | None:
 
 
 def shape_kind(text: str) -> str | None:
-    """Cybertruck, Cybercab, an empty Tesla cabin, or Optimus at work.
+    """Cybertruck, Cybercab, an empty Tesla cabin, Optimus, or a named Tesla car.
 
     An explicit in-car phrase wins, then the named vehicle, then FSD as the cabin.
+    Model 3, Y, S, X, the Roadster, and the Tesla Semi are the car.
     """
     blob = text or ""
     if _CABIN_RE.search(blob) and _TESLA_CONTEXT_RE.search(blob):
@@ -441,10 +454,40 @@ def shape_kind(text: str) -> str | None:
         return "robot"
     if _FSD_RE.search(blob):
         return "cabin"
+    if _TESLA_CAR_RE.search(blob):
+        return "car"
     return None
 
 
-def shape_lead(kind: str | None) -> str:
+def car_lead(text: str) -> str:
+    """Name the Tesla the story names. The clear plate is only the place it sits."""
+    blob = text or ""
+    if re.search(r"\bmodel\s*y\s*l\b", blob, re.I):
+        name = "a Tesla Model Y L, the long Model Y crossover"
+    elif re.search(r"\bmodel\s*y\b", blob, re.I):
+        name = "a Tesla Model Y crossover"
+    elif re.search(r"\bmodel\s*3\b", blob, re.I):
+        name = "a Tesla Model 3 sedan"
+    elif re.search(r"\bmodel\s*s\b", blob, re.I):
+        name = "a Tesla Model S sedan"
+    elif re.search(r"\bmodel\s*x\b", blob, re.I):
+        name = "a Tesla Model X"
+    elif re.search(r"\btesla\s+roadsters?\b", blob, re.I):
+        name = "a Tesla Roadster"
+    elif re.search(r"\btesla\s+semis?\b", blob, re.I):
+        name = "a Tesla Semi"
+    else:
+        name = "a Tesla car"
+    return (
+        f"The hero is {name}, large in the frame. Smooth closed nose, no grille, "
+        "glass roof, flush handles. Empty. It sits in the place described next. "
+        "Not a Cybertruck, not a van, not a rocket."
+    )
+
+
+def shape_lead(kind: str | None, text: str = "") -> str:
+    if kind == "car":
+        return car_lead(text)
     return _SHAPE_LEAD.get(kind or "") or ""
 
 
@@ -464,7 +507,7 @@ def _next_in(ids: tuple[str, ...] | list[str], last: str | None) -> str:
 def core_for_story(text: str) -> str:
     """Which core draws this story.
 
-    Cybertruck, Cybercab, Optimus, and FSD cabins are the Tesla shape plates.
+    Cybertruck, Cybercab, Optimus, FSD cabins, and a named Tesla car are the Tesla shape plates.
     A data center in space is Space DataCenter. Starship, Falcon 9, and
     Starlink satellites are Data Space, and the plate shows that object.
     Other space news is Planet Core. Nvidia and chip news are Rootkit City.
@@ -518,7 +561,10 @@ def style_for_story(
             last = next((row["version"] for row in looks if row.get("id") == "tesla-shape"), None)
             plate = _next_in(_SHAPE_PLATES, last)
         style = get_style(plate, version="clear")
-        style["shape"] = shape_kind(text)
+        kind = shape_kind(text)
+        style["shape"] = kind
+        if kind == "car":
+            style["shape_lead"] = car_lead(text)
         style["story_core"] = "tesla-shape"
         return style
     if rng is not None:
@@ -736,7 +782,7 @@ def build_imagine_prompt(
     if version == "clear":
         # Added skin. Every other version keeps the lead and the lock below.
         plate = older_scene or seed
-        shape_text = _SHAPE_LEAD.get(shape)
+        shape_text = style.get("shape_lead") or _SHAPE_LEAD.get(shape)
         if shape_text:
             lead = "\n\n".join(part for part in (shape_text, plate) if part)
             return "\n\n".join(part for part in (lead, _SHAPE_LOCK) if part)
