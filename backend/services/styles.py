@@ -114,23 +114,25 @@ _SPACE_DC_RE = re.compile(
     re.I | re.S,
 )
 
-# Per-run cityscape hints for rootkit-city — ONE neon hero on a PCB grid, not fog/space habitat.
-# Fed to the art director only (not dumped into the Imagine prompt).
-# Green on ARCHITECTURE or vertical code-rain — never a ground path / bolt / beam.
+# Per-run hints for rootkit-city. The original theme is a digital data city:
+# many towers, windows, blocks, streets drawn as a circuit. Fed to the art director.
+_DATA_CITY = (
+    "A digital data city: many towers with windows, city blocks, and streets "
+    "laid out as a circuit grid."
+)
 _ROOTKIT_CITY_SCENES = (
-    "One luminous circuit-board canyon: a single neon-etched megatower as hero, "
-    "glass-silicon facades, cyan streets, magenta nodes, optional vertical code-rain. "
-    "Void black sky, saturated neon, no fogged silver, no god-rays.",
-    "Elevated view of one impossible GPU-die citadel on a dark wafer-PCB plain — "
-    "amber window dots inside, ice-cyan streets outside, magenta panels. No orbital void.",
-    "Street-level look up a soaring silicon tower, circuit traces as stained neon "
-    "architecture, a small empty plaza at its base, packed cyan/magenta grid around it.",
-    "Reflective black silicon plaza with one cubic green-glass CPU keep; surrounding "
-    "neon towers on a PCB grid — the keep is the story, not a wall of racks, not a ring in space.",
-    "A wafer-plate acropolis: translucent stacked dies as terraces, one hero spire, "
-    "cyan etch in the depths, magenta nodes, acid-green building lights, void black sky.",
-    "Circuit-grid city at night: stacked neon towers on a cyan PCB street grid, "
-    "magenta window clusters, optional code-rain, no people, no packed server racks, no heaven haze.",
+    "Elevated night view of a digital data city. A downtown of different towers, "
+    "lit windows, and avenues that read as a circuit. The skyline continues.",
+    "Aerial of a circuit-board metropolis: rectangular blocks, intersections, "
+    "and glass towers with floors of windows. A city, seen from above.",
+    "A dense data-city downtown. Towers stand along a street grid, each one a "
+    "building with windows. Rooflines vary. The streets carry the light.",
+    "Night aerial, clear tower silhouettes, a data-grid of streets, windows on, "
+    "near blocks large and the far skyline small.",
+    "A digital city reaching the horizon: different towers, a harbor of streets, "
+    "window grids, the circuit in the avenues.",
+    "Above a data-city grid. City blocks, cross streets, and towers with real "
+    "windows. Layered depth, a readable downtown.",
 )
 
 # Clear plates only. The dark neon skins stay for their own stories.
@@ -532,46 +534,30 @@ def style_for_story(
     return style
 
 
-def _palette_steer(art_brief: str, style_id: str) -> str:
-    """Vary which neon leads — keep full cyan/magenta/acid-green spectrum, never desaturate."""
+# One plate gets one of these. The classic triad stays in the set.
+_PALETTES = (
+    "PALETTE: electric cyan, hot magenta, and acid-green.",
+    "PALETTE: amber windows and cobalt glass.",
+    "PALETTE: ice-blue structure, white-hot windows, gold only on the edges.",
+    "PALETTE: crimson light and teal structure.",
+    "PALETTE: violet glass and sodium-orange streets.",
+    "PALETTE: emerald towers and warm white windows.",
+    "PALETTE: copper metal and magenta glass.",
+    "PALETTE: electric blue and white, one hue.",
+    "PALETTE: hot pink and deep indigo.",
+    "PALETTE: chartreuse and ultraviolet.",
+    "PALETTE: sodium-orange streets and steel-blue towers.",
+    "PALETTE: ruby glass, with cyan only as a thin rim.",
+)
+
+
+def palette_line(style_id: str, salt: str) -> str:
+    """The colors for this run. Wide set. The cyan/magenta/acid-green triad is one entry."""
     import hashlib
 
-    # Spectrum shifts inside the franchise neon night — not monochrome / graphite replacements.
-    # Never describe green (or any color) as a path/bolt/beam — that becomes neon lightning.
-    if style_id in ("rootkit-city", "rootkit_city"):
-        accents = (
-            "COLOR SPECTRUM: cyan-led city night — electric cyan grid streets dominate; "
-            "hot magenta square panels on facades; acid-green only as steady facade window "
-            "bands on select towers; void black. No green lines on the ground.",
-            "COLOR SPECTRUM: magenta-led city night — magenta facade clusters lead; cyan streets; "
-            "acid-green as one solid green-lit tower block; void black; soft amber windows optional.",
-            "COLOR SPECTRUM: green-architecture night — one hero tower or district with solid "
-            "acid-green glass/panels; rest of city cyan + magenta; void black. Green is BUILDING "
-            "LIGHT, never a crack, path, bolt, beam, or river.",
-            "COLOR SPECTRUM: warm-window city night — amber window dots on metal; cyan street grid; "
-            "magenta nodes; sparse green facade accents. No molten orange sky.",
-            "COLOR SPECTRUM: ice city night — ice-cyan streets and white-hot window cores; "
-            "violet-magenta depth; acid-green as PCB right-angle etch glow on skins only.",
-            "COLOR SPECTRUM: balanced triad on architecture — cyan streets, magenta panels, "
-            "green windows distributed on towers; high saturation; controlled city glow only.",
-        )
-    else:
-        accents = (
-            "COLOR SPECTRUM: cyan-led neon night — electric cyan grids dominate, hot magenta "
-            "nodes secondary, acid-green accents on structure; void black depths; cool metal rims optional.",
-            "COLOR SPECTRUM: magenta-led neon night — hot magenta signal clusters lead, cyan "
-            "structure underneath, acid-green accents; void black; soft copper warmth optional.",
-            "COLOR SPECTRUM: acid-green-led neon night — phosphor green structural accents lead, "
-            "cyan supports, magenta nodes; void black; white-hot core sparks on machines.",
-            "COLOR SPECTRUM: warm-window neon night — soft amber window/limb light on metal, "
-            "still full cyan + magenta + acid-green luminous color (do not drop neon).",
-            "COLOR SPECTRUM: ice-spectrum neon — ice-cyan and white-hot cores lead, violet-magenta "
-            "depth glows, acid-green filaments; saturated neon night, not grey metal.",
-            "COLOR SPECTRUM: balanced triad neon — equal electric cyan + hot magenta + acid green "
-            "across architecture and data; high saturation; void black negative space.",
-        )
-    h = hashlib.sha256(f"{style_id}|{art_brief[:120]}".encode()).digest()
-    return accents[h[0] % len(accents)]
+    text = salt or ""
+    h = hashlib.sha256(f"{style_id}|{text[:500]}".encode()).digest()
+    return _PALETTES[h[0] % len(_PALETTES)]
 
 
 def _scene_pick(art_brief: str, scenes: tuple[str, ...], style_id: str = "") -> str:
@@ -743,6 +729,8 @@ def build_imagine_prompt(
         kind = style.get("vehicle") or vehicle_kind(primary_line(source_text))
         vehicle = _VEHICLE_LEAD.get(kind or "")
         lead = "\n\n".join(part for part in (vehicle, older_scene, shot_or_seed) if part)
+    elif style_id in ("rootkit-city", "rootkit_city"):
+        lead = "\n\n".join(part for part in (_DATA_CITY, older_scene, shot_or_seed) if part)
     elif older_scene:
         lead = "\n\n".join(part for part in (older_scene, shot_or_seed) if part)
     if version == "clear":
@@ -762,11 +750,13 @@ def build_imagine_prompt(
         return "\n\n".join(part for part in (lead, _VFX_LOCK) if part)
     if style_id in ("space-datacenter", "space_datacenter"):
         lead = "\n\n".join(part for part in (_SPACE_DC_LEAD, older_scene, shot_or_seed) if part)
-        return "\n\n".join(part for part in (lead, _SPACE_DC_LOCK) if part)
+        chosen = palette_line(style_id, source_text or art_brief)
+        return "\n\n".join(part for part in (lead, _SPACE_DC_LOCK, chosen) if part)
     if style_id in ("signal-cathedral", "signal_cathedral"):
         lead = "\n\n".join(
             part for part in (_CATHEDRAL_FRAME, older_scene, shot_or_seed) if part
         )
+    chosen = palette_line(style_id, source_text or art_brief)
     if kind == "falcon":
         lock = (
             "Wide 16:9 cinematic CGI of a real Falcon 9 first stage. White cylinder. "
@@ -774,7 +764,9 @@ def build_imagine_prompt(
             "Four landing legs, only at the base. Exactly nine Merlin engines in an octaweb: "
             "one center, eight around. No tenth engine. No nose cone. No heat-shield tiles. "
             "No body flaps. No wings. The white paint stays white. Neon is rim light and the "
-            "plume, not stripes on the fuselage. Not Starship. Not a concept rocket. "
+            "plume, not stripes on the fuselage. "
+            f"{chosen} "
+            "Not Starship. Not a concept rocket. "
             "Zero humans, no logos, no readable text."
         )
     elif kind == "starlink":
@@ -782,24 +774,28 @@ def build_imagine_prompt(
             "Wide 16:9 cinematic CGI of real Starlink satellites: flat rectangular buses, "
             "each with one long solar wing, flying as a short train. Not a user dish, "
             "not a cubesat, not Falcon 9, not Starship. Neon is rim light on the panels. "
+            f"{chosen} "
             "Earth or a starfield behind. Zero humans, no logos, no readable text."
         )
     elif style_id in ("data-space", "data_space"):
         lock = (
             "Wide 16:9 cinematic CGI. Real metal and planet surface; neon is LIGHT on "
             "those materials and the rings. The named vehicle has presence and is that "
-            "vehicle, not a stand-in. Zero humans, no logos, "
+            "vehicle, not a stand-in. "
+            f"{chosen} "
+            "Zero humans, no logos, "
             "no readable text. No Tron outlines, no glow-stick shuttle, no HUD reticle, "
             "no circuit-board globe, no floating crystals, no clipart Earth, no god-rays, "
             "no press photo with the neon stripped off."
         )
     else:
         lock = (
-            "Wide 16:9 neon-night CGI on void black. Real materials; cyan, magenta, and "
-            "acid-green as illumination on metal-glass, not outline stickers. Zero humans, "
-            "no logos, no readable text. No Tron line-art, no After Effects tunnel preset, "
-            "no god-rays, no church haze, no National Geographic postcard, no lightning, "
-            "no lava, no packed server-rack farm."
+            "Wide 16:9 neon-night CGI. Real materials; neon is light on the subject, "
+            "not outline stickers. "
+            f"{chosen} "
+            "Zero humans, no logos, no readable text. No Tron line-art, no After Effects "
+            "tunnel preset, no god-rays, no church haze, no National Geographic postcard, "
+            "no lightning, no lava, no packed server-rack farm."
         )
         if style_id in ("signal-cathedral", "signal_cathedral"):
             lock += " The whole building stays in frame and stays obvious."

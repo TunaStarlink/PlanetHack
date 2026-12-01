@@ -23,10 +23,10 @@ CRAFT:
 - ONE idea. One camera. One hero.
 - Materials: metal grain, heat-tile, glass, silicon etch. Light wraps the form.
   Atmospheric depth, haze as air — not church shafts.
-- Neon is illumination ON those materials (cyan/magenta/green on seams, rings,
-  packet glow, engine light). NOT Tron tube outlines. NOT glow-stick silhouettes
-  on flat black. NOT an After Effects preset.
-- Color: void black depths + electric cyan + hot magenta + acid-green.
+- Neon is illumination ON those materials. NOT Tron tube outlines. NOT glow-stick
+  silhouettes on flat black. NOT an After Effects preset.
+- Color: the user message names this run's palette. Use that palette. The classic
+  cyan, magenta, and acid-green triad is one palette, used only when it is named.
 
 SERIES LOCK:
 - Wide 16:9. Zero humans / silhouettes / faces.
@@ -45,8 +45,8 @@ STYLE (one hero, not a packed catalog):
   landing legs only at the base, nine Merlin engines in an octaweb. No nose cone,
   no heat tiles, no body flaps, no racing stripes on the white paint. Starlink is
   a train of flat satellites, each with one solar wing. Never a generic ship and
-  never the other object. Cyan signal light on that real hull; night-side Earth
-  with city lights; cyan-magenta data rings; volumetric plume. NEVER Tron outlines.
+  never the other object. Signal light, data rings, and the plume use this run's
+  palette. Night-side Earth keeps its city lights. NEVER Tron outlines.
   NEVER a centered HUD globe. NEVER a circuit-board Earth.
 - Planet Core: interior mainframe — jacked wireframe Earth in a neon lattice of
   real metal-glass. NEVER a washed globe in god-rays.
@@ -59,8 +59,8 @@ STYLE (one hero, not a packed catalog):
 - Space DataCenter: Starlink satellites are the computer. A field or train of flat
   buses with one solar wing each, or one satellite large and close. Earth is a real
   planet in the background. NOT a server building, NOT racks, NOT Falcon 9, NOT Starship.
-- Rootkit City: luminous digital city INSIDE the computer on a PCB grid. One neon-lit
-  megastructure of glass and silicon. Green = building lights or code-rain.
+- Rootkit City: a digital data city. Many towers with windows, city blocks, and
+  streets laid out as a circuit grid. The light rides the buildings and the avenues.
   NOT a packed server farm. NOT Tron wireframe cubes.
 - Tesla shape on a clear plate: the hero is the named object, large. Cybertruck is the
   stainless wedge. Cybercab is the low robotaxi pod with no steering wheel. Cabin is
@@ -74,7 +74,7 @@ SHOT: <2–5 sentences, ~40–80 words. This IS the Imagine prompt. Natural pros
 One plate: camera + hero + materials + neon-as-light + atmosphere. No people. No lists.>
 HERO: <one line — non-human structure only>
 METAPHOR: <one line — how the PRIMARY story becomes architecture / light / machine>
-LIGHT: <one line — which neon leads (cyan / magenta / green) on which materials>
+LIGHT: <one line — this run's palette on which materials>
 MOOD: <3–6 words>
 AVOID: <short — always include Tron outlines / cheap vector render; Data Space also HUD globe>
 
@@ -132,13 +132,25 @@ Rules:
 
 async def craft_art_brief(events: str, style: dict) -> str:
     if settings.DRY_RUN:
+        from services import styles as styles_svc
+
+        sid = str(style.get("id") or "")
+        version = str(style.get("version") or "core")
+        if version == "clear" or style.get("shape"):
+            palette = "PALETTE: photoreal, dual warm and cool, neon only as a thin accent."
+        else:
+            palette = styles_svc.palette_line(sid, str(style.get("label") or sid))
+        subject = (
+            "a digital data city of towers, windows, and circuit streets"
+            if sid in ("rootkit-city", "rootkit_city")
+            else "one structure"
+        )
         return (
-            f"SHOT: Wide 16:9 neon-night matrix CGI of {style.get('label')}: one impossible "
-            f"digital structure in saturated cyan, magenta, and acid-green on void black, "
-            f"no people, no god-rays.\n"
+            f"SHOT: Wide 16:9 neon-night matrix CGI of {style.get('label')}: {subject}. "
+            f"{palette} No people, no god-rays.\n"
             f"HERO: single digital architectural form matching style\n"
             f"METAPHOR: neon machine metaphor for the wire story\n"
-            f"LIGHT: cyan leads, magenta nodes, acid-green sparks\n"
+            f"LIGHT: {palette}\n"
             f"MOOD: neon root access\n"
             f"AVOID: god-rays, photoreal Earth postcard, silver CGI, humans, logos"
         )
@@ -171,6 +183,14 @@ async def craft_art_brief(events: str, style: dict) -> str:
             shape_block = f"\nSHAPE LOCK (this object is the hero): {lead}\n"
     sid = str(style.get("id") or "")
     version = str(style.get("version") or "core")
+    palette = ""
+    if not style.get("shape") and version != "clear":
+        palette = styles_svc.palette_line(sid, events or "")
+    palette_block = ""
+    if palette:
+        palette_block = (
+            f"\nThis run's palette. SHOT and LIGHT use these colors:\n{palette}\n"
+        )
     if style.get("shape"):
         closer = (
             "SHOT must show the SHAPE LOCK object, large, inside the clear plate. "
@@ -187,14 +207,19 @@ async def craft_art_brief(events: str, style: dict) -> str:
         closer = (
             "SHOT must show the whole cathedral, camera pulled back, the building obvious "
             "in one glance. Do not write a low angle gazing up into one rib, joint, or "
-            "window. Neon on real materials, void black, no god-rays. Zero humans."
+            "window. Neon on real materials. Use this run's palette. Zero humans. No god-rays."
+        )
+    elif sid in ("rootkit-city", "rootkit_city") and version != "clear":
+        closer = (
+            "SHOT is a digital data city: many towers with windows, blocks, and streets "
+            "on a circuit grid. Neon is light on those buildings. Use this run's palette. "
+            "ZERO people. No logos, no god-rays."
         )
     else:
         closer = (
-            "SHOT is 2–5 sentences of Imagine-ready prose: one neon impossible architecture, "
-            "void black, cyan/magenta/acid-green as the scene color. ZERO people. No logos, "
-            "no god-rays, no press photo with the neon stripped off. If a vehicle lock is set, "
-            "the hero is that exact ship."
+            "SHOT is 2–5 sentences of Imagine-ready prose. Neon is light on real materials. "
+            "Use this run's palette. ZERO people. No logos, no god-rays, no press photo "
+            "with the neon stripped off. If a vehicle is named, the hero is that exact ship."
         )
     if version == "iridescent":
         closer += (
@@ -207,7 +232,7 @@ async def craft_art_brief(events: str, style: dict) -> str:
 
 Shot notes:
 {style.get('art_director_notes')}
-{hint_block}{vehicle_block}{shape_block}
+{hint_block}{vehicle_block}{shape_block}{palette_block}
 Wire pack (PRIMARY = first bullet — metaphorize that one only; others are mood only):
 {events}
 

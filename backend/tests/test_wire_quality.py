@@ -218,6 +218,17 @@ class ImagineCompose(unittest.TestCase):
         self.assertNotIn("finished vfx still", lock)
         self.assertNotIn("neon accents subordinate", lock)
         self.assertNotIn("photoreal materials", lock)
+        self.assertNotIn("cyan, magenta, and acid-green as illumination", prompt)
+        self.assertIn("digital data city", prompt.lower())
+        self.assertIn("PALETTE:", prompt)
+
+    def test_palette_rotates_and_keeps_the_triad(self):
+        from services.styles import palette_line
+
+        lines = {palette_line("rootkit-city", f"wire-{i}") for i in range(48)}
+        self.assertGreater(len(lines), 4)
+        self.assertTrue(any("acid-green" in line for line in lines))
+        self.assertTrue(any("acid-green" not in line for line in lines))
 
     def test_scene_hint_varies_by_salt(self):
         a = scene_hint("rootkit-city", "story-one")
