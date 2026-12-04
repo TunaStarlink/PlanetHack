@@ -580,20 +580,27 @@ def style_for_story(
     return style
 
 
-# One plate gets one of these. The classic triad stays in the set.
+# One plate gets one of these. One color leads. The others stay smaller.
+# The classic triad is the first entry. No entry is a single hot hue:
+# "hot pink" and "one hue" are what clipped the Dec 1 plates.
 _PALETTES = (
-    "PALETTE: electric cyan, hot magenta, and acid-green.",
-    "PALETTE: amber windows and cobalt glass.",
-    "PALETTE: ice-blue structure, white-hot windows, gold only on the edges.",
-    "PALETTE: crimson light and teal structure.",
-    "PALETTE: violet glass and sodium-orange streets.",
-    "PALETTE: emerald towers and warm white windows.",
-    "PALETTE: copper metal and magenta glass.",
-    "PALETTE: electric blue and white, one hue.",
-    "PALETTE: hot pink and deep indigo.",
-    "PALETTE: chartreuse and ultraviolet.",
-    "PALETTE: sodium-orange streets and steel-blue towers.",
-    "PALETTE: ruby glass, with cyan only as a thin rim.",
+    "PALETTE: electric cyan leads, acid-green on the streets, a few small magenta lights.",
+    "PALETTE: amber windows, cobalt glass, a little acid-green on the streets.",
+    "PALETTE: ice-blue structure, white windows, gold only on the edges.",
+    "PALETTE: teal leads, warm white windows, gold only on the edges.",
+    "PALETTE: indigo glass, sodium-orange streets, a thin cyan rim.",
+    "PALETTE: emerald towers, warm white windows, a little cyan in the distance.",
+    "PALETTE: copper metal, warm white windows, a thin teal rim.",
+    "PALETTE: electric blue leads, white windows, acid-green far away.",
+    "PALETTE: deep indigo in the shadows, cyan on the subject, warm white windows.",
+    "PALETTE: chartreuse leads, white windows, indigo only in the shadows.",
+    "PALETTE: sodium-orange streets, steel-blue towers, a little cyan.",
+    "PALETTE: cyan leads, a few warm windows, acid-green only as small points.",
+)
+# Short on purpose. It is appended to every palette and lands in the Imagine prompt.
+_PALETTE_HOLD = (
+    " The night stays dark. One color leads. The others stay smaller. "
+    "Light sits on the metal and the windows."
 )
 
 
@@ -603,7 +610,7 @@ def palette_line(style_id: str, salt: str) -> str:
 
     text = salt or ""
     h = hashlib.sha256(f"{style_id}|{text[:500]}".encode()).digest()
-    return _PALETTES[h[0] % len(_PALETTES)]
+    return _PALETTES[h[0] % len(_PALETTES)] + _PALETTE_HOLD
 
 
 def _scene_pick(art_brief: str, scenes: tuple[str, ...], style_id: str = "") -> str:
@@ -721,6 +728,29 @@ def _sanitize_cathedral_brief(brief: str) -> str:
     return out
 
 
+def _tame_blown_pink(text: str) -> str:
+    """Imagine clips a plate to pink when the shot names pink or traces every edge.
+
+    The art director echoes the palette into the SHOT, and that sentence is the
+    prompt. Strip those words before they reach the generator.
+    """
+    import re
+
+    if not text:
+        return text
+    replacements = (
+        (r"\bhot[-\s]?pink\b", "cyan"),
+        (r"\bpink\b", "cyan"),
+        (r"\bwraps every \w+\b", "rims the metal"),
+        (r"\bwrapping every \w+\b", "rimming the metal"),
+        (r"\bwrap every \w+\b", "rim the metal"),
+    )
+    out = text
+    for pat, rep in replacements:
+        out = re.sub(pat, rep, out, flags=re.I)
+    return out
+
+
 def _extract_shot_paragraph(art_brief: str) -> str:
     """Pull SHOT: from art director brief; fall back to full brief."""
     import re
@@ -740,111 +770,90 @@ def _extract_shot_paragraph(art_brief: str) -> str:
     return text
 
 
+_END_LINE = "Wide 16:9. No people, no logos, no readable text."
+
+
+def core_prompt_seed(style_id: str) -> str:
+    """The world's own seed. A named skin does not replace it."""
+    val = (_raw().get("styles") or {}).get(style_id) or {}
+    return str(val.get("prompt_seed") or "").strip()
+
+
+def _tesla_car_name(text: str) -> str:
+    blob = text or ""
+    if re.search(r"\bmodel\s*y\s*l\b", blob, re.I):
+        return "A Tesla Model Y L"
+    if re.search(r"\bmodel\s*y\b", blob, re.I):
+        return "A Tesla Model Y"
+    if re.search(r"\bmodel\s*3\b", blob, re.I):
+        return "A Tesla Model 3"
+    if re.search(r"\bmodel\s*s\b", blob, re.I):
+        return "A Tesla Model S"
+    if re.search(r"\bmodel\s*x\b", blob, re.I):
+        return "A Tesla Model X"
+    if re.search(r"\btesla\s+roadsters?\b", blob, re.I):
+        return "A Tesla Roadster"
+    if re.search(r"\btesla\s+semis?\b", blob, re.I):
+        return "A Tesla Semi"
+    return "A Tesla"
+
+
+def named_object_line(style: dict[str, Any], source_text: str) -> str:
+    """One sentence when the story names a ship or a Tesla. Not a second picture."""
+    shape = str(style.get("shape") or "")
+    if shape == "car":
+        return f"{_tesla_car_name(source_text)} is in this picture."
+    short = {
+        "cybertruck": "A Cybertruck is in this picture.",
+        "cybercab": "A Cybercab is in this picture.",
+        "cabin": "An in-car view from a Tesla is in this picture.",
+        "robot": "An Optimus robot is in this picture.",
+    }
+    if shape in short:
+        return short[shape]
+    style_id = str(style.get("id") or "")
+    if style_id in ("data-space", "data_space"):
+        kind = style.get("vehicle") or vehicle_kind(primary_line(source_text))
+        return {
+            "starship": "Starship is in this picture.",
+            "falcon": "A Falcon 9 is in this picture.",
+            "starlink": "A Starlink satellite is in this picture.",
+        }.get(kind or "", "")
+    return ""
+
+
+def last_plate_line(style_id: str) -> str:
+    """One line from the previous plate of this world, so the next shot can differ."""
+    from services import art_store
+
+    sid = str(style_id or "")
+    if not sid:
+        return ""
+    for meta in art_store.list_runs(40):
+        if str(meta.get("style_id") or "") != sid:
+            continue
+        if meta.get("status") != "complete":
+            continue
+        text = re.sub(r"\s+", " ", str(meta.get("art_prompt") or "")).strip()
+        if text:
+            return text[:180]
+    return ""
+
+
 def build_imagine_prompt(
     art_brief: str,
     style: dict[str, Any],
     source_text: str = "",
 ) -> str:
-    """Compose Imagine prompt: SHOT paragraph is the prompt.
+    """The world's short seed, this run's shot, and one end line.
 
-    Best Grok Imagine stills win on ONE poetic architecture + materials + dual light.
-    Do not stack scene recipes, density locks, and hard-rule essays after the SHOT —
-    that is how Rootkit became a dark packed server farm.
+    A skin, a vehicle manual, or a clear-plate essay does not replace the shot.
     """
-    seed = (style.get("prompt_seed") or "").strip()
-    brief = (art_brief or "").strip()
     style_id = str(style.get("id") or "")
-    if style_id in ("rootkit-city", "rootkit_city"):
-        brief = _sanitize_rootkit_brief(brief)
-
-    shot = _extract_shot_paragraph(brief)
-    if style_id in ("rootkit-city", "rootkit_city"):
-        shot = _sanitize_rootkit_brief(shot)
-    version = str(style.get("version") or "core")
-    if style_id in ("signal-cathedral", "signal_cathedral") and version != "clear":
-        shot = _sanitize_cathedral_brief(shot)
-
-    shot_or_seed = shot or seed
-    lead = shot_or_seed
-    kind = None
-    vehicle = ""
-    shape = str(style.get("shape") or "")
-    scene = (style.get("version_scene") or "").strip()
-    older_scene = scene if scene and version not in ("", "core") else ""
-    if style_id in ("data-space", "data_space"):
-        kind = style.get("vehicle") or vehicle_kind(primary_line(source_text))
-        vehicle = _VEHICLE_LEAD.get(kind or "")
-        lead = "\n\n".join(part for part in (vehicle, older_scene, shot_or_seed) if part)
-    elif style_id in ("rootkit-city", "rootkit_city"):
-        lead = "\n\n".join(part for part in (_DATA_CITY, older_scene, shot_or_seed) if part)
-    elif older_scene:
-        lead = "\n\n".join(part for part in (older_scene, shot_or_seed) if part)
-    if version == "clear":
-        # Added skin. Every other version keeps the lead and the lock below.
-        plate = older_scene or seed
-        shape_text = style.get("shape_lead") or _SHAPE_LEAD.get(shape)
-        if shape_text:
-            lead = "\n\n".join(part for part in (shape_text, plate) if part)
-            return "\n\n".join(part for part in (lead, _SHAPE_LOCK) if part)
-        if style_id in ("space-datacenter", "space_datacenter"):
-            lead = "\n\n".join(part for part in (_SPACE_DC_LEAD, plate) if part)
-            return "\n\n".join(part for part in (lead, _VFX_LOCK) if part)
-        if vehicle:
-            lead = "\n\n".join(part for part in (vehicle, plate) if part)
-        else:
-            lead = plate
-        return "\n\n".join(part for part in (lead, _VFX_LOCK) if part)
-    if style_id in ("space-datacenter", "space_datacenter"):
-        lead = "\n\n".join(part for part in (_SPACE_DC_LEAD, older_scene, shot_or_seed) if part)
-        chosen = palette_line(style_id, source_text or art_brief)
-        return "\n\n".join(part for part in (lead, _SPACE_DC_LOCK, chosen) if part)
-    if style_id in ("signal-cathedral", "signal_cathedral"):
-        lead = "\n\n".join(
-            part for part in (_CATHEDRAL_FRAME, older_scene, shot_or_seed) if part
-        )
-    chosen = palette_line(style_id, source_text or art_brief)
-    if kind == "falcon":
-        lock = (
-            "Wide 16:9 cinematic CGI of a real Falcon 9 first stage. White cylinder. "
-            "Black interstage at the top. Exactly four grid fins, only on that interstage. "
-            "Four landing legs, only at the base. Exactly nine Merlin engines in an octaweb: "
-            "one center, eight around. No tenth engine. No nose cone. No heat-shield tiles. "
-            "No body flaps. No wings. The white paint stays white. Neon is rim light and the "
-            "plume, not stripes on the fuselage. "
-            f"{chosen} "
-            "Not Starship. Not a concept rocket. "
-            "Zero humans, no logos, no readable text."
-        )
-    elif kind == "starlink":
-        lock = (
-            "Wide 16:9 cinematic CGI of real Starlink satellites: flat rectangular buses, "
-            "each with one long solar wing, flying as a short train. Not a user dish, "
-            "not a cubesat, not Falcon 9, not Starship. Neon is rim light on the panels. "
-            f"{chosen} "
-            "Earth or a starfield behind. Zero humans, no logos, no readable text."
-        )
-    elif style_id in ("data-space", "data_space"):
-        lock = (
-            "Wide 16:9 cinematic CGI. Real metal and planet surface; neon is LIGHT on "
-            "those materials and the rings. The named vehicle has presence and is that "
-            "vehicle, not a stand-in. "
-            f"{chosen} "
-            "Zero humans, no logos, "
-            "no readable text. No Tron outlines, no glow-stick shuttle, no HUD reticle, "
-            "no circuit-board globe, no floating crystals, no clipart Earth, no god-rays, "
-            "no press photo with the neon stripped off."
-        )
-    else:
-        lock = (
-            "Wide 16:9 neon-night CGI. Real materials; neon is light on the subject, "
-            "not outline stickers. "
-            f"{chosen} "
-            "Zero humans, no logos, no readable text. No Tron line-art, no After Effects "
-            "tunnel preset, no god-rays, no church haze, no National Geographic postcard, "
-            "no lightning, no lava, no packed server-rack farm."
-        )
-        if style_id in ("signal-cathedral", "signal_cathedral"):
-            lock += " The whole building stays in frame and stays obvious."
-    if version == "iridescent":
-        lock = f"{lock}\n\n{_IRIDESCENT_LOCK}"
-    return "\n\n".join(p for p in (lead, lock) if p)
+    seed = core_prompt_seed(style_id) or str(style.get("prompt_seed") or "").strip()
+    shot = _tame_blown_pink(_extract_shot_paragraph(art_brief))
+    # The seed already says the world. A shot that only repeats the seed adds nothing.
+    if shot and seed and shot.strip() == seed.strip():
+        shot = ""
+    parts = [seed, shot, named_object_line(style, source_text), _END_LINE]
+    return "\n\n".join(part for part in parts if part)

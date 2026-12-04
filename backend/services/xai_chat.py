@@ -14,73 +14,20 @@ from config import settings
 from services.wire_quality import expand_handles
 from services.xai_client import client
 
-# Neon-night matrix CGI. Heaven filter is the failure mode (god-rays, photoreal
-# Earth postcards, silver VFX). One hero, full cyan/magenta/acid-green spectrum.
-ART_DIRECTOR_SYSTEM = """You are the lead art director for "Planet Hack" (@tunastarlink).
-Write a Grok Imagine brief: premium CGI, neon as LIGHT on real materials.
+# Each run is a new picture in one world. Tron is part of the series.
+ART_DIRECTOR_SYSTEM = """You are the art director for Planet Hack (@tunastarlink).
+Each plate is a new picture. Neon, Tron, retro hacker. Data travels from Starlink down to Earth, inside the world you are given.
 
-CRAFT:
-- ONE idea. One camera. One hero.
-- Materials: metal grain, heat-tile, glass, silicon etch. Light wraps the form.
-  Atmospheric depth, haze as air — not church shafts.
-- Neon is illumination ON those materials. NOT Tron tube outlines. NOT glow-stick
-  silhouettes on flat black. NOT an After Effects preset.
-- Color: the user message names this run's palette. Use that palette. The classic
-  cyan, magenta, and acid-green triad is one palette, used only when it is named.
+Write a SHOT of 2–4 sentences, about 40–80 words. Concrete camera, place, and motion. This shot is the picture. Wide 16:9. No people, no logos, no readable text. Do not write the word pink.
 
-SERIES LOCK:
-- Wide 16:9. Zero humans / silhouettes / faces.
-- No logos, flags, readable UI, lightning-bolt weather, lava, scrapyard soup.
-- BAN cheap render: Tron line-art, neon-outline spaceships, vector HUD, clipart Earth,
-  targeting reticles, After Effects tunnel templates.
-- BAN heaven: church god-rays, washed gold, empty nave, National Geographic press
-  photo with no neon.
-- Metaphor the PRIMARY wire story only (SpaceX / GPU / AI / silicon / orbital).
+If the story names Starship, Falcon 9, a Starlink satellite, a Cybertruck, a Cybercab, Optimus, or a Tesla car, that object is in the picture, inside this world. It is not a product shot, and it is not the whole world.
 
-STYLE (one hero, not a packed catalog):
-- Data Space: cinematic CGI FROM orbit (July 28). 3/4 fly-by. The object pool is
-  Starship, Falcon 9, and Starlink satellites, and the lock names which one.
-  Starship is the stainless-steel ship with body flaps. Falcon 9 is the real first
-  stage: white cylinder, black interstage, four grid fins only at the top, four
-  landing legs only at the base, nine Merlin engines in an octaweb. No nose cone,
-  no heat tiles, no body flaps, no racing stripes on the white paint. Starlink is
-  a train of flat satellites, each with one solar wing. Never a generic ship and
-  never the other object. Signal light, data rings, and the plume use this run's
-  palette. Night-side Earth keeps its city lights. NEVER Tron outlines.
-  NEVER a centered HUD globe. NEVER a circuit-board Earth.
-- Planet Core: interior mainframe — jacked wireframe Earth in a neon lattice of
-  real metal-glass. NEVER a washed globe in god-rays.
-- Data Tunnel: physical conduit (metal-glass ribs) packed with cyan/magenta packet
-  torrents. Far glow is NEON, not a white sun. NOT a vector tunnel template.
-- Signal Cathedral: a whole readable building. Camera pulled back so the nave, hall,
-  or dish tower is obvious as one structure, floor and vault together. NOT a low angle
-  gazing up into one rib. NOT a blown-up crop of one joint or window. Neon signal-glass,
-  not church light shafts through fog.
-- Space DataCenter: Starlink satellites are the computer. A field or train of flat
-  buses with one solar wing each, or one satellite large and close. Earth is a real
-  planet in the background. NOT a server building, NOT racks, NOT Falcon 9, NOT Starship.
-- Rootkit City: a digital data city. Many towers with windows, city blocks, and
-  streets laid out as a circuit grid. The light rides the buildings and the avenues.
-  NOT a packed server farm. NOT Tron wireframe cubes.
-- Tesla shape on a clear plate: the hero is the named object, large. Cybertruck is the
-  stainless wedge. Cybercab is the low robotaxi pod with no steering wheel. Cabin is
-  the empty in-car view through the windshield. Optimus robots are working, no humans.
-  A Model 3, Y, S, X, Roadster, or Tesla Semi is that car. The place stays the clear
-  plate (light hall, realistic space, glass tunnel). Not void-black neon-night.
+The user message names the last plate of this world. Make a different picture.
 
-OUTPUT ONLY this structure (no markdown fences):
-
-SHOT: <2–5 sentences, ~40–80 words. This IS the Imagine prompt. Natural prose, not tags.
-One plate: camera + hero + materials + neon-as-light + atmosphere. No people. No lists.>
-HERO: <one line — non-human structure only>
-METAPHOR: <one line — how the PRIMARY story becomes architecture / light / machine>
-LIGHT: <one line — this run's palette on which materials>
-MOOD: <3–6 words>
-AVOID: <short — always include Tron outlines / cheap vector render; Data Space also HUD globe>
-
-Rules:
-- Premium CGI with neon light, not outline stickers.
-- If a composition hint is given, use it as the ONE idea — do not add a second city.
+OUTPUT ONLY:
+SHOT: <the picture>
+HERO: <one line>
+METAPHOR: <one line, how this story's data moves>
 """
 
 # Ledger line: source text only, no LLM invent. The X body is craft_tuna_post.
@@ -131,113 +78,31 @@ Rules:
 
 
 async def craft_art_brief(events: str, style: dict) -> str:
-    if settings.DRY_RUN:
-        from services import styles as styles_svc
-
-        sid = str(style.get("id") or "")
-        version = str(style.get("version") or "core")
-        if version == "clear" or style.get("shape"):
-            palette = "PALETTE: photoreal, dual warm and cool, neon only as a thin accent."
-        else:
-            palette = styles_svc.palette_line(sid, str(style.get("label") or sid))
-        subject = (
-            "a digital data city of towers, windows, and circuit streets"
-            if sid in ("rootkit-city", "rootkit_city")
-            else "one structure"
-        )
-        return (
-            f"SHOT: Wide 16:9 neon-night matrix CGI of {style.get('label')}: {subject}. "
-            f"{palette} No people, no god-rays.\n"
-            f"HERO: single digital architectural form matching style\n"
-            f"METAPHOR: neon machine metaphor for the wire story\n"
-            f"LIGHT: {palette}\n"
-            f"MOOD: neon root access\n"
-            f"AVOID: god-rays, photoreal Earth postcard, silver CGI, humans, logos"
-        )
-
     from services import styles as styles_svc
 
-    hint = styles_svc.scene_hint(
-        style.get("id"),
-        events,
-        version=style.get("version"),
-        version_scene=style.get("version_scene") or "",
-        vehicle=style.get("vehicle"),
-        shape=style.get("shape"),
-    )
-    hint_block = ""
-    if hint:
-        hint_block = (
-            f"\nThis run's composition hint (use as the ONE idea — do not stack extras):\n"
-            f"{hint}\n"
-        )
-    vehicle_block = ""
-    if style.get("vehicle") and style.get("id") in ("data-space", "data_space"):
-        lead = styles_svc.vehicle_lead(style.get("vehicle"))
-        if lead:
-            vehicle_block = f"\nVEHICLE LOCK (obey this noun): {lead}\n"
-    shape_block = ""
-    if style.get("shape"):
-        lead = style.get("shape_lead") or styles_svc.shape_lead(style.get("shape"), events or "")
-        if lead:
-            shape_block = f"\nSHAPE LOCK (this object is the hero): {lead}\n"
     sid = str(style.get("id") or "")
-    version = str(style.get("version") or "core")
-    palette = ""
-    if not style.get("shape") and version != "clear":
-        palette = styles_svc.palette_line(sid, events or "")
-    palette_block = ""
-    if palette:
-        palette_block = (
-            f"\nThis run's palette. SHOT and LIGHT use these colors:\n{palette}\n"
-        )
-    if style.get("shape"):
-        closer = (
-            "SHOT must show the SHAPE LOCK object, large, inside the clear plate. "
-            "Photoreal, light, dual warm and cool. Not void-black neon-night. "
-            "Zero humans, no driver, no faces. No logos."
-        )
-    elif sid == "space-datacenter":
-        closer = (
-            "SHOT hero is Starlink satellites with Earth behind them. An array, a train, "
-            "or one satellite large and close. Flat buses, one solar wing each. Not a "
-            "server building, not racks, not Falcon 9, not Starship. Zero humans."
-        )
-    elif sid == "signal-cathedral" and version != "clear":
-        closer = (
-            "SHOT must show the whole cathedral, camera pulled back, the building obvious "
-            "in one glance. Do not write a low angle gazing up into one rib, joint, or "
-            "window. Neon on real materials. Use this run's palette. Zero humans. No god-rays."
-        )
-    elif sid in ("rootkit-city", "rootkit_city") and version != "clear":
-        closer = (
-            "SHOT is a digital data city: many towers with windows, blocks, and streets "
-            "on a circuit grid. Neon is light on those buildings. Use this run's palette. "
-            "ZERO people. No logos, no god-rays."
-        )
-    else:
-        closer = (
-            "SHOT is 2–5 sentences of Imagine-ready prose. Neon is light on real materials. "
-            "Use this run's palette. ZERO people. No logos, no god-rays, no press photo "
-            "with the neon stripped off. If a vehicle is named, the hero is that exact ship."
-        )
-    if version == "iridescent":
-        closer += (
-            " Surface only: polished metal and thick glass. Cyan, magenta, violet, and "
-            "amber are thin-film reflections on that surface. Keep the hero recognizable. "
-            "Not a silk sheet, not a painted nebula, not an abstract gem."
+    world = styles_svc.core_prompt_seed(sid) or str(style.get("prompt_seed") or "")
+    if settings.DRY_RUN:
+        return (
+            f"SHOT: {world} This run's data is the story, moving.\n"
+            f"HERO: {style.get('label')}\n"
+            f"METAPHOR: the wire as data falling from Starlink\n"
         )
 
-    user = f"""Shot type: {style.get('label')} — {style.get('description')}
+    last = styles_svc.last_plate_line(sid) or "none yet"
+    obj = styles_svc.named_object_line(style, events or "")
+    obj_line = f"\nThe story names this object. Put it inside the world: {obj}\n" if obj else ""
+    user = f"""World: {style.get('label')}
+{world}
 
-Shot notes:
-{style.get('art_director_notes')}
-{hint_block}{vehicle_block}{shape_block}{palette_block}
-Wire pack (PRIMARY = first bullet — metaphorize that one only; others are mood only):
+Last plate of this world:
+{last}
+{obj_line}
+Story (this is the only one to use):
 {events}
 
-Write SHOT/HERO/METAPHOR/LIGHT/MOOD/AVOID now.
-{closer}"""
+Write a different picture in this world. The story is data moving from Starlink toward Earth.
+"""
 
     model = (settings.XAI_ART_MODEL or settings.XAI_CHAT_MODEL).strip()
     if settings.EDGE_TEXT == "lemonade":

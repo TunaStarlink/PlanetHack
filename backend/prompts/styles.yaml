@@ -12,8 +12,9 @@ series:
   tagline: Cool tech from the wire, remixed as neon matrix CGI — digital art from Starlink.
   # Kept for style metadata / UI; compose path leads with the art-director SHOT only.
   shared_lock: >
-    Neon-night matrix CGI, wide 16:9. Each run uses one palette. Electric cyan,
-    hot magenta, and acid-green are one of those palettes. Zero humans. No logos, flags, readable
+    Neon-night matrix CGI, wide 16:9. Each run uses one palette. One color leads
+    and the others stay smaller. Electric cyan, a few small magenta lights, and
+    acid-green are one of those palettes. The night stays dark. Zero humans. No logos, flags, readable
     text, lightning, lava, or god-ray cathedral haze. No press photo with the neon
     stripped off. When the story names Starship, Falcon 9, or Starlink satellites,
     that object is the hero. A Cybertruck, Cybercab, Optimus, or an in-car Tesla
@@ -29,31 +30,12 @@ styles:
     lane: space
     description: Cinematic neon space art — Starship, Falcon 9, or a Starlink satellite train.
     art_director_notes: >
-      One object from the space pool, large in frame, the July 28 look: that real object
-      flying past a planet wrapped in data rings. Color is this run's palette.
-      Starship means the stainless-steel ship with its body flaps.
-      Falcon 9 means the real first stage. White cylinder. Black interstage at the top.
-      Four grid fins only on that interstage. Four landing legs only at the base.
-      Nine Merlin engines in an octaweb, one center and eight around. No nose cone,
-      no heat-shield tiles, no body flaps, no wings, no racing stripes on the white paint.
-      Starlink means a short train of flat rectangular satellites, each with one long
-      solar wing. Not a user dish. Never a generic ship, never the other object,
-      never a stand-in.
-      Camera is 3/4, low, or fly-by. NEVER a centered product-shot globe. NEVER a HUD.
-      Real materials. On Falcon 9 the white paint stays white: cyan is rim light, not a
-      stripe down the body. The plume uses this run's palette.
-      Earth may look like Earth from orbit (oceans, night-side city lights) with neon
-      telemetry OVER it — do not replace continents with a circuit board. Rings are
-      luminous packet streams, not UI. Hero is NEVER a person. No crew windows with faces.
-      No logos. Starfield + nebula depth. Color is this run's palette.
-      BAN: Tron tube-outlines, glow-stick shuttle, HUD reticles, circuit-board globe,
-      floating crystals, clipart Earth, god-rays, a press photo with the neon stripped off.
+      Orbit. Data leaves a Starlink train as light and falls toward Earth. Neon, Tron,
+      retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 cinematic CGI, 3/4 fly-by of the object named in the vehicle lock, large
-      in frame, night-side Earth with city lights behind, data rings and a plume in this
-      run's palette, starfield and nebula depth —
-      that real object, not a generic ship, not Tron outlines, not a glow-stick shuttle,
-      not a HUD globe, not a press photo, no people, no logos
+      Wide 16:9 Tron neon from orbit. Data leaves a Starlink train as cyan, magenta,
+      and acid-green packets and falls toward night-side Earth. Retro grid horizon,
+      void black, the feed in motion.
     versions:
       deep-field:
         scene: >
@@ -107,19 +89,12 @@ styles:
     lane: space
     description: Data center in space — Starlink arrays, one satellite close, Earth behind.
     art_director_notes: >
-      The story is a data center in space. The picture is Starlink hardware, not a
-      building and not a rack room. Flat rectangular satellites, each with one long
-      solar wing. Either a field of them, a train, or one satellite large and close.
-      Earth is a real planet in the background, oceans and clouds or night-side city
-      lights. The constellation is the computer. Neon is rim light on the panels.
-      BAN: server racks, a glass data hall, a user dish, Falcon 9, Starship, a space
-      station, a circuit-board Earth, a HUD.
+      An orbital computer. Data breaks off the array and falls toward Earth. Neon,
+      Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 cinematic CGI, Starlink satellites as a data center in space, flat
-      rectangular buses each with one long solar wing, a field of them or one
-      satellite large and close, Earth a real planet in the background, sun and rim
-      light on the panels, not a building, not server racks, not a user dish, not
-      Falcon 9, not Starship, no people, no logos
+      Wide 16:9 Tron neon. An orbital computer of flat satellites and solar wings,
+      circuitry in cyan, magenta, and acid-green. Data streams off the array and
+      down toward Earth. Retro hacker cosmos, void black.
     versions:
       array:
         scene: >
@@ -165,19 +140,12 @@ styles:
     lane: space
     description: Planetary mainframe — wireframe Earth jacked into a neon lattice.
     art_director_notes: >
-      SpaceX / orbital / Starlink story as metaphor. INTERIOR of a planetary-scale
-      computer core — a jacked wireframe data-Earth in a neon lattice of rings and
-      conduits (the July 22 look), NEVER a washed photoreal globe in god-rays, NEVER
-      a lone rock in empty space. Hero: neon wireframe Earth OR glowing root node.
-      Density mid-high. Color is this run's palette.
-      Mood: launch pressure, hacker climax. Camera: low-angle interior, wide 16:9.
-      BAN: pale gold wash, church god-rays, silver CGI, empty void postcard.
+      Inside the planetary computer. Data from Starlink hits the core. Neon, Tron,
+      retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 neon-night matrix CGI, interior of a planetary-scale computer core,
-      cracked holographic wireframe Earth as the only hero (no people), layered neon
-      data rings and root conduits in this run's palette, void black depths,
-      sharp metal-glass grid, full-bleed horizontal — saturated neon night, not god-rays,
-      not a washed globe, not empty space
+      Inside a planetary computer, wide 16:9. A cracked data-Earth, shattered rings,
+      cyan magenta and acid-green packets slamming into a root spike. Tron neon,
+      retro hacker, Dutch angle, dense debris. Data arriving from Starlink.
     versions:
       matrix-earth:
         scene: >
@@ -228,18 +196,12 @@ styles:
     lane: ai
     description: Speed tunnel — vanishing-point conduit packed with flowing neon data.
     art_director_notes: >
-      AI / infrastructure story as metaphor. Strong tunnel axis, motion, far glow that is
-      NEON not a white sun. PHYSICAL conduit: metal-glass ribs, then packed DATA IN MOTION
-      (the July 24 look) — packet torrents, glyph dust, volumetric haze. Not a vector template.
-      Color is this run's palette.
-      Camera: extreme FOV vanishing point, 16:9 full-bleed. No people.
-      BAN: After Effects tunnel preset, Tron line-art, silver heaven corridor, white-hot sun, god-rays.
+      A tunnel of moving data. The feed runs from a Starlink source toward Earth.
+      Neon, Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 cinematic CGI, high-speed cyberspace data tunnel with metal-glass conduit
-      ribs, strong vanishing point, dense packet torrents in this run's palette,
-      volumetric haze, motion streaks, far neon bloom (not a white sun), kinetic depth,
-      finished still — busy packed neon traffic, not a vector After Effects tunnel,
-      no Tron outlines, no god-rays
+      High-speed cyberspace tunnel, wide 16:9. Walls of luminous pixel columns. A feed
+      of data rushes from a Starlink source toward an Earth-glow at the vanishing
+      point. Cyan, magenta, acid-green, motion streaks, extreme FOV, Tron neon.
     versions:
       pixel-run:
         scene: >
@@ -288,18 +250,12 @@ styles:
     lane: general
     description: Signal megastructure — RF cathedral of neon glass, not church light.
     art_director_notes: >
-      Starlink / RF / space-comms story as metaphor. A signal cathedral you can name
-      at a glance: the whole nave, floor and vault together, camera pulled back, room
-      around the building. Dish geometry and stained-glass panels of pure signal.
-      Dense neon, clear air, horizontal frame. Color is this run's palette.
-      Stained-glass light, not gold shafts through fog.
-      BAN: a low angle gazing up into one rib, a blown-up crop of one joint or window,
-      a macro, a worm's-eye texture, god-ray church haze, empty nave, pale wash, stone.
+      A cathedral of dishes and signal. Data from Starlink falls through it. Neon,
+      Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 neon-night matrix CGI, the whole signal cathedral in frame and obvious,
-      camera pulled back so floor, walls, and vault read as one building, engineered
-      beams and parabolic dish geometry, signal-glass panels in this run's palette,
-      room around the structure, not a blown-up crop of one rib, no god-rays, no people
+      A colossal signal cathedral of parabolic dishes and neon beams, wide 16:9.
+      Data from Starlink falls through the nave as pixel-stained light, cyan,
+      magenta, acid-green, and gold. Tron geometry, retro hacker, void black.
     versions:
       dish-tower:
         scene: >
@@ -350,15 +306,12 @@ styles:
     lane: gpu
     description: A digital data city — towers, windows, and streets laid out as a circuit.
     art_director_notes: >
-      GPU / NVIDIA / silicon / CPU story as the life of a digital data city. Many towers
-      with windows, city blocks, and streets drawn as a circuit grid. The light is on the
-      buildings and along the avenues. Color is this run's palette. ZERO people. NOT a
-      packed server-rack farm. NOT a floating habitat in empty space. NOT fogged silver glass.
-      BAN: god-rays, lots of night sky, orbital ring-city, washed teal fog.
+      A circuit city being rewritten. Data from Starlink comes down into the streets.
+      Neon, Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 neon-night CGI of a digital data city: many towers with windows, city
-      blocks, and streets laid out as a circuit grid, layered skyline, no people, no
-      packed server racks, no lightning, no god-rays, no floating orbital habitat
+      A circuit-board metropolis at night, wide 16:9. Voxel districts and a bright
+      infiltration rewriting the grid. Data from Starlink comes down into the streets
+      as cyan, magenta, and acid-green traffic. Tron neon, retro hacker, a data horizon.
     versions:
       skyline:
         scene: >
@@ -366,7 +319,8 @@ styles:
           Elevated view, varied rooflines. Not racks.
         art_director_notes: >
           The classic circuit cityscape: a skyline of many towers with windows, streets
-          as a circuit. Elevated camera so the roofline varies. Color is this run's palette.
+          as a circuit. Elevated camera so the roofline varies. One color leads and the
+          others stay smaller. Not one hue tracing every roofline. Color is this run's palette.
           Not a server farm, not an infiltration bolt, not a habitat in space, not fog.
         prompt_seed: >
           Wide 16:9 neon CGI, a digital data city of many different towers with windows,
@@ -378,7 +332,8 @@ styles:
           floors and windows, streets between them. The city fills the frame. Not a rack room.
         art_director_notes: >
           A dense digital data city. Towers with windows stand on a street grid, blocks
-          close together, the frame full of downtown. Color is this run's palette. Not racks,
+          close together, the frame full of downtown. One color leads and the others stay
+          smaller. Not one hue tracing every roofline. Color is this run's palette. Not racks,
           not one tower, not space.
         prompt_seed: >
           Wide 16:9 neon CGI, a dense digital data city, towers with floors and windows,
