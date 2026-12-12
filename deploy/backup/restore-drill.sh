@@ -8,6 +8,12 @@
 #   - deploy.tar.gz unpacks into scratch with every file deploy.files names, docker-compose.yml and Caddyfile
 #     among them, and .env holds PUBLIC_HOST alone
 #   - site-missing.tar.gz holds every file site.tsv names as not republishable, and unpacks into scratch
+#   - studio/art holds every file art.files names, as many plates as art.tsv, and every meta.json, every art.png of a run that
+#     did not fail and the news state read
+#   - studio/repo.patch applies to repo.head checked out into scratch (from this checkout, fetched when missing), and
+#     untracked.tar.gz is whole
+#   - studio/setup.tar.gz unpacks with the units, ssh config, droplet .env, .wslconfig, firewall rules and pip freeze
+#   - each secrets/*.gpg is encrypted to the recipient in secrets/index.tsv, read from its packets, never decrypted
 set -uo pipefail
 RUN=${1:?usage: restore-drill.sh <run dir>}
 RUN=$(cd "$RUN" && pwd)
@@ -53,6 +59,65 @@ if [ -f "$RUN/site.tsv" ]; then
     else bad "site-missing.tar.gz: missing or damaged, $miss files not republishable"; fi
   else say "OK   site: all $total files are republishable from the build"; fi
 else bad "site: no site.tsv"; fi
+
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+ST=$RUN/studio
+if [ -d "$ST/art" ] && [ -f "$ST/art.files" ]; then
+  lost=$(cd "$ST/art" && while IFS= read -r f; do [ -f "$f" ] || echo "$f"; done < ../art.files | wc -l)
+  out=$(python3 -I - "$ST/art" <<'EOF'
+import json, pathlib, sys
+art = pathlib.Path(sys.argv[1]); bad = []; n = 0
+for m in sorted(art.glob("*/meta.json")):
+    n += 1
+    try: meta = json.load(open(m))
+    except Exception: bad.append(m.parent.name); continue
+    png = m.parent / "art.png"   # a run that failed has no image
+    if meta.get("status") != "failed" and (not png.is_file() or png.stat().st_size == 0): bad.append(m.parent.name + "/art.png")
+for f in (".news_stream.json", ".news_used.json", ".schedule_counter.json"):
+    p = art / f
+    try: json.load(open(p))
+    except Exception: bad.append(f)
+print(n, ",".join(bad) or "-")
+EOF
+  )
+  read -r plates badl <<<"$out"
+  want=$(awk -F'\t' '$1=="plates" {print $2}' "$ST/art.tsv")
+  if [ "$lost" = 0 ] && [ "$plates" = "$want" ] && [ "$badl" = - ]; then
+    say "OK   studio/art: $(wc -l < "$ST/art.files") files all present, $plates plates, every meta.json and art.png and the news state read"
+  else bad "studio/art: $lost files missing, $plates plates of $want, unreadable: $badl"; fi
+else bad "studio/art: not in this run"; fi
+
+if [ -f "$ST/repo.head" ] && [ -f "$ST/repo.patch" ]; then
+  head=$(cat "$ST/repo.head"); W=$SCRATCH/repo; mkdir -p "$W"
+  git -C "$REPO" cat-file -e "$head^{commit}" 2>/dev/null || git -C "$REPO" fetch -q origin 2>/dev/null
+  if git -C "$REPO" archive "$head" | tar -x -C "$W" 2>/dev/null; then
+    if [ ! -s "$ST/repo.patch" ] || (cd "$W" && git apply --check "$ST/repo.patch" 2>/dev/null); then
+      n=$(cd "$W" && git apply --numstat "$ST/repo.patch" 2>/dev/null | wc -l)
+      gunzip -t "$ST/untracked.tar.gz" 2>/dev/null && u=$(tar -tzf "$ST/untracked.tar.gz" | grep -vc '/$') \
+        && say "OK   studio/repo: HEAD ${head:0:7} checked out to scratch, the patch applies ($n files), $u untracked files" \
+        || bad "studio/repo: untracked.tar.gz damaged"
+    else bad "studio/repo: repo.patch does not apply to ${head:0:7}"; fi
+  else bad "studio/repo: commit ${head:0:7} is not in $REPO, even after a fetch"; fi
+else bad "studio/repo: not in this run"; fi
+
+if [ -f "$ST/setup.tar.gz" ] && mkdir -p "$SCRATCH/setup" && tar -xzf "$ST/setup.tar.gz" -C "$SCRATCH/setup" 2>/dev/null; then
+  lost=$(for f in systemd/tuna-starlink.service ssh/config deploy-public/.env windows/.wslconfig windows/firewall.tsv pip-freeze.txt state.tsv; do
+    [ -s "$SCRATCH/setup/$f" ] || echo "$f"; done | paste -sd' ')
+  [ -z "$lost" ] && say "OK   studio/setup.tar.gz: unpacked, $(find "$SCRATCH/setup" -type f | wc -l) files, units, ssh config, droplet .env, .wslconfig, firewall, pip freeze" \
+                 || bad "studio/setup.tar.gz: missing or empty: $lost"
+else bad "studio/setup.tar.gz: missing or damaged"; fi
+
+X=$RUN/secrets
+if [ -f "$X/index.tsv" ]; then
+  while IFS=$'\t' read -r F R ITEMS; do
+    [ -s "$X/$F" ] || { bad "secrets/$F: missing"; continue; }
+    GOTK=$(gpg --batch --list-packets "$X/$F" 2>&1 | sed -n 's/.*pubkey enc packet:.*keyid \([0-9A-F]*\).*/\1/p' | sort -u || true)
+    WANTK=$(gpg --batch --with-colons --list-keys "$R" 2>/dev/null | awk -F: '$1=="sub" || $1=="pub" {print $5}' || true)
+    if [ -n "$GOTK" ] && [ -n "$WANTK" ] && grep -qxF -f <(echo "$WANTK") <<<"$GOTK"; then
+      say "OK   secrets/$F: encrypted to $R ($ITEMS), read from its packets, not decrypted"
+    else bad "secrets/$F: not encrypted to $R (keyid ${GOTK:-none}; is the public key in this keyring?)"; fi
+  done < "$X/index.tsv"
+else bad "secrets: none in this run"; fi
 
 [ $FAIL = 0 ] && say "PASS" || say "FAILED"
 cp "$REPORT" "$RUN/DRILL.txt"

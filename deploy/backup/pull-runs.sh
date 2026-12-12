@@ -9,11 +9,11 @@
 #
 # SRC_HOST (user@host of the Beelink) comes from ~/.config/planethack-backup/pull.env, not from git.
 # A run is pulled once it has a MANIFEST.sha256 (backup-run.sh writes it last) and the disk does not have it yet:
-# rsync -rt into $DEST/runs/, sha256sum -c there, then restore-drill.sh writes DRILL.txt beside it. Then
-# backup_prune.py keeps 14 daily and 8 weekly on the disk.
+# rsync -rtH into $DEST/runs/, unchanged files hard-linked to the disk's newest run, then sha256sum -c there and
+# restore-drill.sh, which writes DRILL.txt beside it. Then backup_prune.py keeps 14 daily and 8 weekly on the disk.
 # Exit 0: all good. 2: no SRC_HOST. 3: the disk is not mounted. 5: a pulled run failed its manifest. 6: the newest
-# run's STATUS names a missing row. 8: the newest run is older than STALE_H hours. 9: a pulled run failed its drill.
-# 10: the Beelink not reached. Any exit but 0 runs --failed through OnFailure=.
+# run's STATUS names a missing row. 7: the newest run has no secrets copy. 8: the newest run is older than STALE_H
+# hours. 9: a pulled run failed its drill. 10: the Beelink not reached. Any exit but 0 runs --failed (OnFailure=).
 # Telegram needs TOKEN and CHAT_ID in ~/.env. DRY=1 prints the message instead of sending it.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -56,6 +56,7 @@ case "${1:-}" in
       3) why="the USB disk ($MOUNT) is not mounted; the runs stay on the Beelink (14 daily, 8 weekly) until it is" ;;
       5) why="a pulled run failed its manifest on the disk" ;;
       6) why="the Beelink's newest run is missing a row (its STATUS)" ;;
+      7) why="the Beelink's newest run has no secrets copy (no recipient set, or gpg failed)" ;;
       8) why="the newest run is over $STALE_H h old: planethack-backup.timer on the Beelink did not run, or WSL there was down" ;;
       9) why="a pulled run failed its restore drill (DRILL.txt beside it)" ;;
       10) why="the Beelink ($SRC_HOST) not reached over SSH" ;;
@@ -79,7 +80,9 @@ RC=0
 for N in $LIST; do
   [[ $N =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z$ ]] || continue
   [ -f "$DEST/runs/$N/MANIFEST.sha256" ] && continue
-  rsync -rt -e "${SSH[*]}" "$SRC_HOST:$SRC_DIR/$N" "$DEST/runs/" || { echo "   rsync of $N failed"; exit 10; }
+  PREV=$(newest "$DEST/runs")           # unchanged art is linked to the disk's newest run, not sent again
+  rsync -rtH ${PREV:+--link-dest="$DEST/runs/$PREV"} -e "${SSH[*]}" "$SRC_HOST:$SRC_DIR/$N/" "$DEST/runs/$N/" \
+    || { echo "   rsync of $N failed"; exit 10; }
   ( cd "$DEST/runs/$N" && sha256sum -c --quiet MANIFEST.sha256 ) || { echo "   MANIFEST FAILED on $DEST/runs/$N"; exit 5; }
   if bash "$HERE/restore-drill.sh" "$DEST/runs/$N" >/dev/null; then echo "   pulled $N: manifest OK, drill PASS"
   else
@@ -96,5 +99,5 @@ st=$(awk -F'\t' '$1=="rc" {print $2}' "$DEST/runs/$N/STATUS" 2>/dev/null)
 echo "   newest $N, ${age_h} h old, status ${st:-?}$(awk -F'\t' '$1=="missing" {printf ", missing %s", $2}' "$DEST/runs/$N/STATUS" 2>/dev/null)"
 [ "$RC" = 0 ] || exit "$RC"
 [ "$age_h" -lt "$STALE_H" ] || exit 8
-[ "${st:-}" = 0 ] || exit 6
+case "${st:-}" in 0) ;; 7) exit 7 ;; *) exit 6 ;; esac
 echo "   ok"

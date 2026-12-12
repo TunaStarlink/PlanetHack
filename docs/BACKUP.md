@@ -1,30 +1,47 @@
-# Backing up the Planet Hack droplet
+# Backing up and restoring Planet Hack: the studio and the droplet
 
-The Planet Hack television runs on one droplet: Caddy serving `site/` from `/root/planethack`. Most of it can be rebuilt from this repo, and this page names the parts that can't, how each one is copied, where the copies go, and how they come back. The Beelink that builds and pushes the television takes one run a night, read-only against the droplet (`deploy/backup/backup-run.sh`). The home PC with the USB backup disk pulls each finished run, checks and drills it there, and sends a Telegram message when anything is wrong (`deploy/backup/pull-runs.sh`).
+Planet Hack runs in two places. The studio is this repo on the Beelink, in WSL: `tuna-starlink.service` makes the plates into `art/`, posts them, and `scripts/push-public.sh` builds the television and pushes it. The droplet runs Caddy serving that television from `/root/planethack`. This page lists everything git doesn't hold, how each part is copied, where the copies go, and how to rebuild either box from a run.
+
+One run a night on the Beelink takes both (`deploy/backup/backup-run.sh`), read-only against the droplet. The home PC with the USB backup disk pulls each finished run, checks and drills it there, and sends a Telegram message when anything is wrong (`deploy/backup/pull-runs.sh`).
 
 ## What a run takes
 
-| What | Where it lives on the droplet | Method | In the run | Restore |
-|---|---|---|---|---|
-| Compose file and Caddyfile | `/root/planethack/docker-compose.yml`, `Caddyfile`, their `*.bak-*` copies | tar over SSH. Each is compared with `deploy/public/` at this repo's HEAD | `deploy.tar.gz`, `deploy.files`, `drift.tsv` (`same` or `differs`) | [The deploy files](#the-deploy-files) |
-| `.env` | `/root/planethack/.env`: `PUBLIC_HOST`, written by `scripts/push-public.sh` | in `deploy.tar.gz` while it holds `PUBLIC_HOST` alone. Any other key is a secret: the run leaves `.env` out and exits 6 | `deploy.tar.gz` | [The deploy files](#the-deploy-files), or `scripts/push-public.sh` rewrites it |
-| The television's files | `site/` (bind mount `/srv/site`: `index.html`, `assets/`, `feed.json`, `media/`) | the Beelink builds and pushes it, so the run lists the droplet's files and takes only the ones the Beelink's `public/dist` and `public/public` cannot republish, which are mostly old hashed bundles in `assets/` that the current build no longer makes | `site.tsv`, `site-missing.tar.gz` | [The television](#the-television) |
-| The Caddy image | `caddy:2.8` | not backed up: pulled again. Its id is recorded | `images.tsv` | `docker compose up -d caddy` |
-| Caddy `caddy_data`, `caddy_config` | compose volumes | not backed up: Caddy issues a new Let's Encrypt certificate and account key for `PUBLIC_HOST` on an empty volume | | `docker compose up -d caddy` |
-| This repo | GitHub | not backed up. The Beelink's HEAD and dirty count are recorded | `repos.txt` | `git clone` |
+### The studio (the Beelink, `~/tuna-starlink-app`)
 
-The Beelink's own `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`) is two lines that are in neither git nor a run, and is rewritten by hand. A run is about 3.3 MB, almost all of it `site-missing.tar.gz`, and takes under 10 seconds.
+| What | Where it lives | Method | In the run |
+|---|---|---|---|
+| The plates | `art/<stamp>/` (`art.png`, `meta.json`; a run that failed has only `meta.json`), `art/experiments/` | `rsync -a`. A file unchanged since the previous run is a hard link into it, so a night costs only the new plates | `studio/art/`, `art.files`, `art.tsv` |
+| The news and schedule state | `art/.news_stream.json`, `.news_used.json`, `.schedule_counter.json` | with the plates | `studio/art/` |
+| Uncommitted work | the checkout | `git diff --binary HEAD`, and a tar of the untracked files that are not ignored (`*.log` aside) | `studio/repo.head`, `repo.patch`, `untracked.tar.gz` |
+| The setup | `~/.config/systemd/user/tuna-starlink.service` and the backup units, `~/.ssh/config`, `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`), the Windows `%USERPROFILE%\.wslconfig`, the inbound Windows firewall rules for WSL, the backend venv's packages | copied; the firewall rules read through `powershell.exe`; `pip freeze`. `state.tsv` records linger, each unit's state and the Python, Node, pnpm and OS versions | `studio/setup.tar.gz` |
+| Secrets | `backend/.env.local` (the xAI key and the X tokens), the droplet's SSH private key | tar piped into `gpg --encrypt`, never written in plaintext | `secrets/studio.tar.gz.gpg`, `index.tsv` |
+
+Not backed up, because they come back from git and the package managers: `backend/.venv`, `frontend/node_modules`, `public/node_modules`, `backend/static` and `public/dist` (the builds), and `public/public/media` and `feed.json`, which `scripts/export_public_feed.py` writes from `art/`.
+
+### The droplet (`/root/planethack`)
+
+| What | Where it lives | Method | In the run |
+|---|---|---|---|
+| Compose file and Caddyfile | `docker-compose.yml`, `Caddyfile`, their `*.bak-*` copies | tar over SSH. Each is compared with `deploy/public/` at this repo's HEAD | `deploy.tar.gz`, `deploy.files`, `drift.tsv` (`same` or `differs`) |
+| `.env` | `PUBLIC_HOST`, written by `scripts/push-public.sh` | in `deploy.tar.gz` while it holds `PUBLIC_HOST` alone. Any other key is a secret, so the run leaves `.env` out and exits 6 | `deploy.tar.gz` |
+| The television's files | `site/` (bind mount `/srv/site`) | the studio builds and pushes it, so the run lists the droplet's files and takes only the ones the studio's `public/dist` and `public/public` cannot republish, mostly old hashed bundles in `assets/` | `site.tsv`, `site-missing.tar.gz` |
+| The Caddy image | `caddy:2.8` | not backed up: pulled again. Its id is recorded | `images.tsv` |
+| Caddy `caddy_data`, `caddy_config` | compose volumes | not backed up: Caddy issues a new certificate for `PUBLIC_HOST` on an empty volume | |
 
 ## The run
 
 ```text
 ~/planethack-backups/runs/<YYYY-MM-DDTHHMMZ>/     on the Beelink, outside the repo
-  deploy.tar.gz  deploy.files  drift.tsv  images.tsv  site.tsv  repos.txt  STATUS  run.log
-  site-missing.tar.gz                             only when the droplet has a file the build cannot republish
+  deploy.tar.gz  deploy.files  drift.tsv  images.tsv  site.tsv  [site-missing.tar.gz]
+  studio/art/  art.files  art.tsv  repo.head  repo.patch  untracked.tar.gz  setup.tar.gz
+  secrets/studio.tar.gz.gpg  index.tsv
+  repos.txt  STATUS  run.log
   MANIFEST.sha256                                 sha256 of every file but run.log, written last
 ```
 
-`STATUS` holds the exit code and each missing row. Exit 0 means every row landed. Exit 6 means a row is missing and the rest are in the run. Exit 2 means `deploy/public/.env` has no `PUBLIC_SSH`, and exit 4 that another run holds the lock. The unit treats 6 as finished (`SuccessExitStatus=6`), and the alert comes from the pull, which reads `STATUS`. The Beelink keeps 14 daily and 8 weekly runs (`deploy/backup/backup_prune.py`), so a backup disk that is away for a while loses nothing.
+The first run is about 220 MB, almost all of it `studio/art/`, and a later one about 4 MB. A run takes about 15 seconds.
+
+`STATUS` holds the exit code and each missing row. Exit 0 means every row landed. Exit 6 means a row is missing and the rest are in the run. Exit 7 means the secrets are missing, which includes no recipient set, and 6 wins over 7. Exit 2 means `deploy/public/.env` has no `PUBLIC_SSH`, and exit 4 that another run holds the lock. The unit treats 6 and 7 as finished (`SuccessExitStatus=6 7`), and the alert comes from the pull, which reads `STATUS`. The Beelink keeps 14 daily and 8 weekly runs (`deploy/backup/backup_prune.py`), so a backup disk that is away for a while loses nothing.
 
 ```bash
 bash ~/tuna-starlink-app/deploy/backup/backup-run.sh      # one run now
@@ -32,18 +49,28 @@ systemctl --user list-timers planethack-backup.timer
 journalctl --user -u planethack-backup -n 30
 ```
 
-`PLANETHACK_SSH`, `STAGE` and `TSA` (the checkout whose build is pushed) override the defaults.
+`PLANETHACK_SSH`, `STAGE`, `TSA` (the studio checkout) and `RECIPIENT` override the defaults.
+
+## The secrets copy
+
+The run encrypts to a gpg public key whose private half stays with the owner, never on the Beelink. The Beelink reads the fingerprint from `~/.config/planethack-backup/recipient`, and the public key must be in its keyring. Until both are there every run exits 7 and has no `secrets/`. From the box that holds the key:
+
+```bash
+FP=<fingerprint>
+gpg --armor --export "$FP" | ssh <user>@<beelink> 'gpg --batch --import'
+ssh <user>@<beelink> "mkdir -p ~/.config/planethack-backup && echo $FP > ~/.config/planethack-backup/recipient"
+```
+
+The drill checks that each `secrets/*.gpg` is encrypted to that key by reading its packets. It never decrypts.
 
 ## The destination
 
 The runs go to the USB backup disk on the home PC, mounted at `/mnt/e`, in their own folder `/mnt/e/planethack-backup/runs/`. `pull-runs.sh` runs there and reads the Beelink's `user@host` from `~/.config/planethack-backup/pull.env` (`SRC_HOST=...`). Each night it:
 
-1. lists the Beelink's runs that have a `MANIFEST.sha256` and copies the ones the disk lacks (`rsync -rt`);
+1. lists the Beelink's runs that have a `MANIFEST.sha256` and copies the ones the disk lacks (`rsync -rtH`, unchanged files hard-linked to the disk's newest run, so only new plates cross the link);
 2. runs `sha256sum -c` on the disk, then `restore-drill.sh`, which writes `DRILL.txt` beside the run;
 3. prunes the disk to 14 daily and 8 weekly;
 4. reads the newest run's age and `STATUS`.
-
-Its exit codes:
 
 | Exit | Meaning |
 |---|---|
@@ -51,6 +78,7 @@ Its exit codes:
 | 3 | the disk is not mounted |
 | 5 | a copy failed its manifest |
 | 6 | the newest run's `STATUS` names a missing row |
+| 7 | the newest run has no secrets copy |
 | 8 | the newest run is over 26 hours old (the Beelink's timer did not run) |
 | 9 | a run whose `STATUS` was clean failed its drill |
 | 10 | the Beelink not reached |
@@ -63,7 +91,7 @@ Its exit codes:
 | `planethack-backup-pull.timer` → `planethack-backup-pull.service` (`pull-runs.sh`) | the home PC | 05:30 local, `Persistent=true` |
 | `planethack-backup-pull-alert.service` (`pull-runs.sh --failed`) | the home PC | `OnFailure=` of the pull |
 
-Any pull exit but 0 sends the exit code, what it means and the last 12 lines of `~/.cache/planethack-backup/pull.log` through the Telegram bot (`TOKEN`, `CHAT_ID` in the home PC's `~/.env`). A run that never started on the Beelink shows up as exit 8 the next morning. Both boxes need linger on for the user (`loginctl enable-linger`) so the timers run with nobody logged in.
+Any pull exit but 0 sends the exit code, what it means and the last 12 lines of `~/.cache/planethack-backup/pull.log` through the Telegram bot (`TOKEN`, `CHAT_ID` in the home PC's `~/.env`). A run that never started on the Beelink shows up as exit 8 the next morning. Both boxes need linger on (`loginctl enable-linger`) so the timers run with nobody logged in.
 
 On the Beelink:
 
@@ -95,9 +123,58 @@ RUN=/mnt/e/planethack-backup/runs/<stamp>          # or ~/planethack-backups/run
 bash ~/tuna-starlink-app/deploy/backup/restore-drill.sh $RUN   # touches nothing live; writes $RUN/DRILL.txt
 ```
 
-The drill checks the manifest and `STATUS`, unpacks `deploy.tar.gz` into scratch and finds every file `deploy.files` names with `docker-compose.yml` and `Caddyfile` among them and `.env` holding `PUBLIC_HOST` alone, and unpacks `site-missing.tar.gz` and finds every file `site.tsv` names. A row the run's `STATUS` names missing fails it.
+The drill checks the manifest and `STATUS`. It unpacks `deploy.tar.gz` and `site-missing.tar.gz` into scratch and finds every file they should hold. It finds every file `art.files` names, reads every `meta.json`, every `art.png` of a plate that did not fail and the news state, checks out `repo.head` into scratch and applies `repo.patch` to it, unpacks `setup.tar.gz`, and reads the recipient of each `secrets/*.gpg`. A row the run's `STATUS` names missing fails it.
 
-### The deploy files
+### The studio on a new Beelink
+
+The Windows side first, in an admin PowerShell. WSL runs Ubuntu with mirrored networking, and its sshd needs an inbound rule so the home PC can pull. `setup.tar.gz` holds the old `windows/.wslconfig` and `windows/firewall.tsv`.
+
+```powershell
+wsl --install -d Ubuntu
+Set-Content "$env:USERPROFILE\.wslconfig" "[wsl2]`nnetworkingMode=mirrored"
+New-NetFirewallRule -DisplayName "WSL2 SSH 22" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 22
+```
+
+Then in WSL, with `$RUN` copied onto the box. Install Tailscale, `openssh-server`, Python, Node and pnpm at the versions in `state.tsv`, and enable systemd in `/etc/wsl.conf`.
+
+```bash
+mkdir -p /tmp/setup && tar -xzf $RUN/studio/setup.tar.gz -C /tmp/setup
+cat /tmp/setup/state.tsv
+
+# the checkout at the backed-up HEAD, its uncommitted work and untracked files
+git clone https://github.com/TunaStreetTest/tuna-starlink-app.git ~/tuna-starlink-app
+cd ~/tuna-starlink-app
+git checkout -b restored "$(cat $RUN/studio/repo.head)"
+git apply $RUN/studio/repo.patch
+tar -xzf $RUN/studio/untracked.tar.gz
+
+# the plates and the news state
+rsync -a $RUN/studio/art/ ~/tuna-starlink-app/art/
+
+# the setup
+cp /tmp/setup/deploy-public/.env deploy/public/.env
+mkdir -p ~/.ssh && cp /tmp/setup/ssh/config ~/.ssh/config
+
+# the secrets, on a box that holds the private key, then copied over
+gpg -d $RUN/secrets/studio.tar.gz.gpg | tar -xzPf -     # backend/.env.local and ~/.ssh/<droplet key>, at their old paths
+chmod 600 ~/.ssh/id_* backend/.env.local
+
+# the builds
+make install-backend
+backend/.venv/bin/pip install -r /tmp/setup/pip-freeze.txt
+(cd frontend && npm install && npm run build && mkdir -p ../backend/static && cp -r dist/* ../backend/static/)
+make install-public
+
+# the services
+bash scripts/install-persist.sh                          # tuna-starlink.service on :8010, linger on
+cp deploy/backup/systemd/planethack-backup.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now planethack-backup.timer
+curl -s http://127.0.0.1:8010/api/health
+```
+
+`state.tsv` records whether `tuna-starlink.service` was enabled; `install-persist.sh` enables it. The secrets tar holds absolute paths under the old home, so a different user name means extracting it into a scratch folder and copying the two files.
+
+### The droplet's deploy files
 
 On a new droplet with Docker and the compose plugin:
 
@@ -117,3 +194,13 @@ bash ~/tuna-starlink-app/scripts/push-public.sh
 cat $RUN/site-missing.tar.gz | ssh $PUBLIC_SSH 'tar -xzf - -C /root/planethack/site'
 ssh $PUBLIC_SSH 'cd /root/planethack && docker compose up -d caddy'
 ```
+
+## Secrets register
+
+Names and places only.
+
+| Secret | Where it lives | In a run | If it is lost |
+|---|---|---|---|
+| `XAI_API_KEY` | `backend/.env.local` | `secrets/studio.tar.gz.gpg` | a new key in the xAI console |
+| `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET` | `backend/.env.local` | `secrets/studio.tar.gz.gpg` | the X developer portal; the access tokens are the posting account's |
+| The droplet's SSH private key | `~/.ssh/`, named in `~/.ssh/config` | `secrets/studio.tar.gz.gpg` | a new key added to the droplet's `authorized_keys` from the DigitalOcean console |
