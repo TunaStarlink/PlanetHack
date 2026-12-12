@@ -138,10 +138,11 @@ mkdir -p "$X/systemd" "$X/ssh" "$X/windows" "$X/deploy-public"
 cp ~/.config/systemd/user/tuna-starlink.service ~/.config/systemd/user/planethack-backup.* "$X/systemd/" 2>/dev/null
 cp ~/.ssh/config "$X/ssh/config" 2>/dev/null
 cp "$ENV_FILE" "$X/deploy-public/.env" 2>/dev/null
-WINHOME=$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
+WIN=/mnt/c/Windows/System32                     # by full path: a systemd unit's PATH has no Windows folders
+WINHOME=$(wslpath "$("$WIN/cmd.exe" /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
 [ -n "$WINHOME" ] && cp "$WINHOME/.wslconfig" "$X/windows/.wslconfig" 2>/dev/null
 FW='Get-NetFirewallRule -Direction Inbound -Enabled True | Where-Object { $_.DisplayName -match "WSL" } | ForEach-Object { $p = $_ | Get-NetFirewallPortFilter; "{0}`t{1}`t{2}`t{3}" -f $_.DisplayName, $_.Action, $p.Protocol, $p.LocalPort }'
-powershell.exe -NoProfile -Command "$FW" 2>/dev/null | tr -d '\r' > "$X/windows/firewall.tsv"
+"$WIN/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -Command "$FW" 2>/dev/null | tr -d '\r' > "$X/windows/firewall.tsv"
 "$TSA/backend/.venv/bin/python" -m pip freeze > "$X/pip-freeze.txt" 2>/dev/null
 { printf 'linger\t%s\n' "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)"
   printf 'unit\t%s\t%s\n' tuna-starlink.service "$(systemctl --user is-enabled tuna-starlink.service 2>/dev/null)"
