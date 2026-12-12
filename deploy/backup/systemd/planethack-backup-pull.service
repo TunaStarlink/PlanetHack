@@ -1,0 +1,11 @@
+[Unit]
+Description=Pull the Planet Hack backup runs to the USB disk (deploy/backup/pull-runs.sh)
+After=network-online.target
+OnFailure=planethack-backup-pull-alert.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/tuna-starlink-app
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/bash %h/tuna-starlink-app/deploy/backup/pull-runs.sh
+TimeoutStartSec=20min

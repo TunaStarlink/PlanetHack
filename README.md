@@ -95,6 +95,8 @@ make public            # http://127.0.0.1:5175
 
 A live box is refreshed with `scripts/sync-public-site.sh`. It reads `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`), which is not committed. `ui` copies the built page. `plate` copies one plate's feed and image. It does not change Caddy or compose.
 
+The droplet is backed up every night by `deploy/backup/backup-run.sh` on the Beelink, pulled to the USB backup disk: [`docs/BACKUP.md`](docs/BACKUP.md).
+
 ---
 
 ## Full `.env` / `backend/.env.local`
@@ -264,6 +266,7 @@ Index: [`docs/STATS.md`](docs/STATS.md) · [S1](docs/STATS-SESSION-1.md) · [S2]
 | [`docs/CREATIVE-BRIEF.md`](docs/CREATIVE-BRIEF.md) | Series look |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Topology |
 | [`docs/DEPLOY-STRIKELIST.md`](docs/DEPLOY-STRIKELIST.md) | Deploy checklist |
+| [`docs/BACKUP.md`](docs/BACKUP.md) | Droplet backup and restore |
 | [`docs/SESSION-2-PLAN.md`](docs/SESSION-2-PLAN.md) | Session 2 decisions |
 | [`docs/STATS.md`](docs/STATS.md) | Whole-repo LOC + spend index |
 | [`docs/STATS-SESSION-1.md`](docs/STATS-SESSION-1.md) | Session 1 tallies |

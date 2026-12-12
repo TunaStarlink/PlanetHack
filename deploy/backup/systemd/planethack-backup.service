@@ -1,0 +1,12 @@
+[Unit]
+Description=Planet Hack backup run: the droplet's deploy files and the site files the build cannot republish (deploy/backup/backup-run.sh)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/tuna-starlink-app
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/bash %h/tuna-starlink-app/deploy/backup/backup-run.sh
+# 6 is a run that landed with a row missing: the pull reads STATUS and alerts on it
+SuccessExitStatus=6
+TimeoutStartSec=20min
