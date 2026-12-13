@@ -13,7 +13,7 @@ One run a night on the Beelink takes both (`deploy/backup/backup-run.sh`), read-
 | The plates | `art/<stamp>/` (`art.png`, `meta.json`; a run that failed has only `meta.json`), `art/experiments/` | `rsync -a`. A file unchanged since the previous run is a hard link into it, so a night costs only the new plates | `studio/art/`, `art.files`, `art.tsv` |
 | The news and schedule state | `art/.news_stream.json`, `.news_used.json`, `.schedule_counter.json` | with the plates | `studio/art/` |
 | Uncommitted work | the checkout | `git diff --binary HEAD`, and a tar of the untracked files that are not ignored (`*.log` aside) | `studio/repo.head`, `repo.patch`, `untracked.tar.gz` |
-| The setup | `~/.config/systemd/user/tuna-starlink.service` and the backup units, `~/.ssh/config`, `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`), the Windows `%USERPROFILE%\.wslconfig`, the inbound Windows firewall rules for WSL, the backend venv's packages | copied; the firewall rules read through `powershell.exe`; `pip freeze`. `state.tsv` records linger, each unit's state and the Python, Node, pnpm and OS versions | `studio/setup.tar.gz` |
+| The setup | `~/.config/systemd/user/tuna-starlink.service` and the backup units, `~/.ssh/config`, `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`), the Windows `%USERPROFILE%\.wslconfig`, the inbound Windows firewall rules for WSL, the `WSL keep-alive (Ubuntu)` scheduled task, the backend venv's packages | copied; the firewall rules read and the task exported (`Export-ScheduledTask`) through `powershell.exe`; `pip freeze`. `state.tsv` records linger, each unit's state, the task's state and the Python, Node, pnpm and OS versions | `studio/setup.tar.gz` |
 | Secrets | `backend/.env.local` (the xAI key and the X tokens), the droplet's SSH private key | tar piped into `gpg --encrypt`, never written in plaintext | `secrets/studio.tar.gz.gpg`, `index.tsv` |
 
 Not backed up, because they come back from git and the package managers: `backend/.venv`, `frontend/node_modules`, `public/node_modules`, `backend/static` and `public/dist` (the builds), and `public/public/media` and `feed.json`, which `scripts/export_public_feed.py` writes from `art/`.
@@ -93,12 +93,15 @@ The runs go to the USB backup disk on the home PC, mounted at `/mnt/e`, in their
 
 Any pull exit but 0 sends the exit code, what it means and the last 12 lines of `~/.cache/planethack-backup/pull.log` through the Telegram bot (`TOKEN`, `CHAT_ID` in the home PC's `~/.env`). A run that never started on the Beelink shows up as exit 8 the next morning. Both boxes need linger on (`loginctl enable-linger`) so the timers run with nobody logged in.
 
+On the Beelink linger is not enough: WSL stops the distro a few seconds after its last `wsl.exe` client exits, so with the WSL window closed there is no systemd, no 04:00 run and no sshd for the pull (exit 10 the next morning). [`deploy/backup/wsl-keepalive.ps1`](../deploy/backup/wsl-keepalive.ps1) registers the `WSL keep-alive (Ubuntu)` scheduled task for the Windows user: from logon on it holds one hidden `wsl.exe` (`conhost.exe --headless`) running `sleep infinity` in Ubuntu, checks every 5 minutes that it still runs, and restarts it on failure. The trigger is the logon, so after a reboot nothing runs until that user logs on. A timer missed while WSL was down runs when it comes back (`Persistent=true`). The home PC has no task: its WSL is kept up by a terminal that starts with the user's session.
+
 On the Beelink:
 
 ```bash
 cp ~/tuna-starlink-app/deploy/backup/systemd/planethack-backup.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now planethack-backup.timer
+cd ~/tuna-starlink-app && powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w deploy/backup/wsl-keepalive.ps1)"   # the keep-alive task
 ```
 
 On the home PC, with a clone of this repo at `~/tuna-starlink-app` and its SSH key in the Beelink's `authorized_keys`:
@@ -123,11 +126,11 @@ RUN=/mnt/e/planethack-backup/runs/<stamp>          # or ~/planethack-backups/run
 bash ~/tuna-starlink-app/deploy/backup/restore-drill.sh $RUN   # touches nothing live; writes $RUN/DRILL.txt
 ```
 
-The drill checks the manifest and `STATUS`. It unpacks `deploy.tar.gz` and `site-missing.tar.gz` into scratch and finds every file they should hold. It finds every file `art.files` names, reads every `meta.json`, every `art.png` of a plate that did not fail and the news state, checks out `repo.head` into scratch and applies `repo.patch` to it, unpacks `setup.tar.gz`, and reads the recipient of each `secrets/*.gpg`. A row the run's `STATUS` names missing fails it.
+The drill checks the manifest and `STATUS`. It unpacks `deploy.tar.gz` and `site-missing.tar.gz` into scratch and finds every file they should hold. It finds every file `art.files` names, reads every `meta.json`, every `art.png` of a plate that did not fail and the news state, checks out `repo.head` into scratch and applies `repo.patch` to it, unpacks `setup.tar.gz`, and reads the recipient of each `secrets/*.gpg`. The setup must hold the keep-alive task's XML, and that XML must name `wsl.exe`; runs from before 2026-12-13 have no XML and fail that line. A row the run's `STATUS` names missing fails it.
 
 ### The studio on a new Beelink
 
-The Windows side first, in an admin PowerShell. WSL runs Ubuntu with mirrored networking, and its sshd needs an inbound rule so the home PC can pull. `setup.tar.gz` holds the old `windows/.wslconfig` and `windows/firewall.tsv`.
+The Windows side first, in an admin PowerShell. WSL runs Ubuntu with mirrored networking, and its sshd needs an inbound rule so the home PC can pull. `setup.tar.gz` holds the old `windows/.wslconfig`, `windows/firewall.tsv` and `windows/wsl-keepalive.xml` (the keep-alive task, registered again from WSL at the end).
 
 ```powershell
 wsl --install -d Ubuntu
@@ -169,6 +172,7 @@ make install-public
 bash scripts/install-persist.sh                          # tuna-starlink.service on :8010, linger on
 cp deploy/backup/systemd/planethack-backup.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now planethack-backup.timer
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w deploy/backup/wsl-keepalive.ps1)"   # WSL stays up with no window open
 curl -s http://127.0.0.1:8010/api/health
 ```
 

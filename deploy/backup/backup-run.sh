@@ -19,8 +19,9 @@
 #                     hard links into the previous run. art.files and art.tsv count them for the drill
 #   studio/repo.head, repo.patch, untracked.tar.gz   the checkout's HEAD, its uncommitted diff (git diff --binary
 #                     HEAD) and its untracked files, ignored and *.log files aside
-#   studio/setup.tar.gz   the user units, ~/.ssh/config, deploy/public/.env, the Windows .wslconfig and WSL firewall
-#                     rules, the venv's pip freeze, and state.tsv (linger, unit states, tool versions)
+#   studio/setup.tar.gz   the user units, ~/.ssh/config, deploy/public/.env, the Windows .wslconfig, WSL firewall
+#                     rules and WSL keep-alive task (wsl-keepalive.ps1), the venv's pip freeze, and state.tsv (linger,
+#                     unit states, the keep-alive task's state, tool versions)
 #   secrets/studio.tar.gz.gpg, index.tsv   backend/.env.local and the droplet's SSH key, piped into gpg --encrypt to
 #                     the recipient in ~/.config/planethack-backup/recipient; never written in plaintext
 #   STATUS            the run's exit code and each missing row
@@ -143,15 +144,18 @@ WINHOME=$(wslpath "$("$WIN/cmd.exe" /c 'echo %USERPROFILE%' 2>/dev/null | tr -d 
 [ -n "$WINHOME" ] && cp "$WINHOME/.wslconfig" "$X/windows/.wslconfig" 2>/dev/null
 FW='Get-NetFirewallRule -Direction Inbound -Enabled True | Where-Object { $_.DisplayName -match "WSL" } | ForEach-Object { $p = $_ | Get-NetFirewallPortFilter; "{0}`t{1}`t{2}`t{3}" -f $_.DisplayName, $_.Action, $p.Protocol, $p.LocalPort }'
 "$WIN/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -Command "$FW" 2>/dev/null | tr -d '\r' > "$X/windows/firewall.tsv"
+KEEP='WSL keep-alive (Ubuntu)'                   # the task wsl-keepalive.ps1 registers; without it WSL stops with its last window
+"$WIN/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -Command "Export-ScheduledTask -TaskName '$KEEP'" 2>/dev/null | tr -d '\r' > "$X/windows/wsl-keepalive.xml"
 "$TSA/backend/.venv/bin/python" -m pip freeze > "$X/pip-freeze.txt" 2>/dev/null
 { printf 'linger\t%s\n' "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)"
   printf 'unit\t%s\t%s\n' tuna-starlink.service "$(systemctl --user is-enabled tuna-starlink.service 2>/dev/null)"
   printf 'unit\t%s\t%s\n' planethack-backup.timer "$(systemctl --user is-enabled planethack-backup.timer 2>/dev/null)"
+  printf 'task\t%s\t%s\n' "$KEEP" "$("$WIN/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -Command "(Get-ScheduledTask -TaskName '$KEEP').State" 2>/dev/null | tr -d '\r')"
   printf 'python\t%s\n' "$("$TSA/backend/.venv/bin/python" -V 2>&1)"
   printf 'node\t%s\n' "$(node -v 2>/dev/null)"; printf 'pnpm\t%s\n' "$(pnpm -v 2>/dev/null)"
   printf 'os\t%s\n' "$(. /etc/os-release && echo "$PRETTY_NAME")"; } > "$X/state.tsv"
 tar -cz -C "$X" . > "$S/setup.tar.gz"
-need="systemd/tuna-starlink.service ssh/config deploy-public/.env windows/.wslconfig windows/firewall.tsv pip-freeze.txt"
+need="systemd/tuna-starlink.service ssh/config deploy-public/.env windows/.wslconfig windows/firewall.tsv windows/wsl-keepalive.xml pip-freeze.txt"
 lost=$(for f in $need; do [ -s "$X/$f" ] || echo "$f"; done | paste -sd' ')
 rm -rf "$X"
 [ -z "$lost" ] && log "   studio/setup: $(tar -tzf "$S/setup.tar.gz" | grep -vc '/$') files" || row_bad studio/setup "not taken: $lost"

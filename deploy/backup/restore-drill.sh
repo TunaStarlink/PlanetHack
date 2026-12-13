@@ -12,7 +12,8 @@
 #     did not fail and the news state read
 #   - studio/repo.patch applies to repo.head checked out into scratch (from this checkout, fetched when missing), and
 #     untracked.tar.gz is whole
-#   - studio/setup.tar.gz unpacks with the units, ssh config, droplet .env, .wslconfig, firewall rules and pip freeze
+#   - studio/setup.tar.gz unpacks with the units, ssh config, droplet .env, .wslconfig, firewall rules, the WSL
+#     keep-alive task (its XML names wsl.exe) and pip freeze
 #   - each secrets/*.gpg is encrypted to the recipient in secrets/index.tsv, read from its packets, never decrypted
 set -uo pipefail
 RUN=${1:?usage: restore-drill.sh <run dir>}
@@ -101,9 +102,11 @@ if [ -f "$ST/repo.head" ] && [ -f "$ST/repo.patch" ]; then
 else bad "studio/repo: not in this run"; fi
 
 if [ -f "$ST/setup.tar.gz" ] && mkdir -p "$SCRATCH/setup" && tar -xzf "$ST/setup.tar.gz" -C "$SCRATCH/setup" 2>/dev/null; then
-  lost=$(for f in systemd/tuna-starlink.service ssh/config deploy-public/.env windows/.wslconfig windows/firewall.tsv pip-freeze.txt state.tsv; do
+  lost=$(for f in systemd/tuna-starlink.service ssh/config deploy-public/.env windows/.wslconfig windows/firewall.tsv windows/wsl-keepalive.xml pip-freeze.txt state.tsv; do
     [ -s "$SCRATCH/setup/$f" ] || echo "$f"; done | paste -sd' ')
-  [ -z "$lost" ] && say "OK   studio/setup.tar.gz: unpacked, $(find "$SCRATCH/setup" -type f | wc -l) files, units, ssh config, droplet .env, .wslconfig, firewall, pip freeze" \
+  [ -s "$SCRATCH/setup/windows/wsl-keepalive.xml" ] && ! grep -q 'wsl\.exe' "$SCRATCH/setup/windows/wsl-keepalive.xml" \
+    && lost="$lost windows/wsl-keepalive.xml(no wsl.exe)"
+  [ -z "$lost" ] && say "OK   studio/setup.tar.gz: unpacked, $(find "$SCRATCH/setup" -type f | wc -l) files, units, ssh config, droplet .env, .wslconfig, firewall, keep-alive task, pip freeze" \
                  || bad "studio/setup.tar.gz: missing or empty: $lost"
 else bad "studio/setup.tar.gz: missing or damaged"; fi
 
