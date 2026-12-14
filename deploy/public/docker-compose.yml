@@ -14,22 +14,6 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
-  xloops:
-    build:
-      context: ./x-loops
-      dockerfile: deploy/public/Dockerfile
-    image: xloops-public:local
-    restart: unless-stopped
-    env_file:
-      - xloops.env
-    volumes:
-      - xloops_data:/data
-      - ./xloops-secrets:/secrets:ro
-    mem_limit: 256m
-    expose:
-      - "8780"
-
 volumes:
   caddy_data:
   caddy_config:
-  xloops_data:
