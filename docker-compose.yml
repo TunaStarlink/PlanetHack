@@ -15,7 +15,6 @@ services:
     environment:
       ART_STORAGE_PATH: /art
       DRY_RUN: ${DRY_RUN:-false}
-      XAI_API_KEY: ${XAI_API_KEY:-}
       XAI_CHAT_MODEL: ${XAI_CHAT_MODEL:-grok-4-1-fast-non-reasoning}
       XAI_IMAGE_MODEL: ${XAI_IMAGE_MODEL:-grok-imagine-image}
       XAI_IMAGE_SIZE: ${XAI_IMAGE_SIZE:-1792x1024}
@@ -36,10 +35,8 @@ services:
       SCHEDULE_PEAK_END_HOUR: ${SCHEDULE_PEAK_END_HOUR:-22}
       SCHEDULE_MAX_RUNS_PER_DAY: ${SCHEDULE_MAX_RUNS_PER_DAY:-5}
       AUTO_PUBLISH: ${AUTO_PUBLISH:-false}
-      X_API_KEY: ${X_API_KEY:-}
-      X_API_SECRET: ${X_API_SECRET:-}
-      X_ACCESS_TOKEN: ${X_ACCESS_TOKEN:-}
-      X_ACCESS_TOKEN_SECRET: ${X_ACCESS_TOKEN_SECRET:-}
+      # No keys in the environment: they are sealed with systemd-creds (BrainShare #750). The live
+      # install is the native unit (deploy/tuna-starlink.service), which loads them.
       X_ACCOUNT_HANDLE: ${X_ACCOUNT_HANDLE:-}
     volumes:
       - ./art:/art

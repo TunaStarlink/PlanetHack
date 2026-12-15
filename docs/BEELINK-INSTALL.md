@@ -10,7 +10,7 @@ Primary home for this app: **the Beelink SER9 MAX (Windows) on Starlink**.
 |---|---|---|
 | Planet Hack (Docker or Python) | **Yes** | Generate + gallery + X post |
 | Internet (Starlink) | **Yes** | xAI Imagine + X API |
-| `XAI_API_KEY` + X tokens for the posting account | **Yes** | In `.env` |
+| `XAI_API_KEY` + the X keys for the posting account | **Yes** | Sealed with `systemd-creds` (`docs/BACKUP.md`, "Secrets register") |
 | Local disk for `art/` | **Yes** | PNGs + meta.json |
 | Lemonade | Optional | Text only (`EDGE_TEXT=lemonade`) |
 | Docker Desktop | Recommended | One-command runtime |
@@ -51,12 +51,11 @@ mkdir D:\TunaStarLink\art
 
 ## 3. Environment file
 
-Create `.env` next to `docker-compose.yml` (or `backend/.env.local` for native Python):
+Create `backend/.env.local` with settings only. Keys are sealed with `systemd-creds` and loaded by the unit, never written to an env file (`docs/BACKUP.md`, "Secrets register"):
 
 ```env
 DRY_RUN=false
 ART_STORAGE_PATH=/art
-XAI_API_KEY=xai-...
 XAI_CHAT_MODEL=grok-4-1-fast-non-reasoning
 XAI_IMAGE_MODEL=grok-imagine-image-quality
 XAI_IMAGE_RESOLUTION=1k
@@ -69,10 +68,6 @@ AUTO_PUBLISH=true
 X_SEARCH_ENABLED=false
 
 # X — posting-account user tokens (a developer app shared with another account is OK)
-X_API_KEY=...
-X_API_SECRET=...
-X_ACCESS_TOKEN=...
-X_ACCESS_TOKEN_SECRET=...
 X_ACCOUNT_HANDLE=@<handle>
 ```
 

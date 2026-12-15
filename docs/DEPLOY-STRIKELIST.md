@@ -28,10 +28,9 @@
 
 - [ ] Clone or copy PlanetHack onto the Beelink
 - [ ] Create art directory (e.g. `D:\TunaStarLink\art` or repo `./art`)
-- [ ] Create `.env` next to `docker-compose.yml` (see README full env — XAI + all four X OAuth fields)
+- [ ] Create `.env` next to `docker-compose.yml` (settings only; the xAI and X keys are sealed with systemd-creds, never in `.env`)
 
 ```env
-XAI_API_KEY=...
 DRY_RUN=false
 ART_STORAGE_PATH=/art
 DEFAULT_STYLE=data-tunnel
@@ -41,10 +40,6 @@ SCHEDULE_CRON=0 18-22 * * *
 SCHEDULE_TIMEZONE=America/New_York
 AUTO_PUBLISH=true
 EDGE_TEXT=xai
-X_API_KEY=...
-X_API_SECRET=...
-X_ACCESS_TOKEN=...
-X_ACCESS_TOKEN_SECRET=...
 X_ACCOUNT_HANDLE=@<handle>
 ```
 

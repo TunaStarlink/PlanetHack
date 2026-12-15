@@ -101,12 +101,15 @@ The droplet is backed up every night by `deploy/backup/backup-run.sh` on the Bee
 
 ## Full `.env` / `backend/.env.local`
 
+Settings only. Keys never go in an env file: `XAI_API_KEY` and the X keys are sealed with
+`systemd-creds --user encrypt` in `~/.config/credstore.encrypted/` and the unit loads them
+(`deploy/tuna-starlink.service`, `docs/BACKUP.md` "Secrets register").
+
 ```env
 # --- generation ---
 DRY_RUN=false
 ART_STORAGE_PATH=../art
 
-XAI_API_KEY=xai-...
 XAI_CHAT_MODEL=grok-4-1-fast-reasoning
 XAI_IMAGE_MODEL=grok-imagine-image-quality
 XAI_IMAGE_RESOLUTION=1k
@@ -137,12 +140,8 @@ AUTO_PUBLISH=true
 # SCHEDULE_MAX_RUNS_PER_DAY=5
 # SCHEDULE_TIMEZONE=America/New_York
 
-# --- X posting account (OAuth 1.0a) ---
+# --- X posting account ---
 # post+media only by default; search is X_SEARCH_ENABLED (off).
-X_API_KEY=
-X_API_SECRET=
-X_ACCESS_TOKEN=
-X_ACCESS_TOKEN_SECRET=
 X_ACCOUNT_HANDLE=@<handle>
 ```
 
