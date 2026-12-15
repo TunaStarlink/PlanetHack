@@ -1,6 +1,6 @@
 # Planet Hack — Session 1 build stats
 
-Greenfield session that created `tuna-starlink-app` from scratch (**2026-07-21/22**).
+Greenfield session that created Planet Hack (`TunaStarlink/PlanetHack`) from scratch (**2026-07-21/22**).
 
 **Repo:** https://github.com/TunaStarlink/PlanetHack  
 **Model:** grok-4.5  
