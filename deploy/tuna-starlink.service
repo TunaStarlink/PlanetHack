@@ -7,7 +7,17 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=%h/tuna-starlink-app/backend
 Environment=ART_STORAGE_PATH=%h/tuna-starlink-app/art
-# Keys load from backend/.env.local via pydantic Settings
+# Settings load from backend/.env.local; keys do not. Each key is sealed with
+# `systemd-creds --user encrypt` in ~/.config/credstore.encrypted/<NAME>.cred and
+# arrives decrypted, for this run only, in $CREDENTIALS_DIRECTORY (BrainShare #750).
+# X_REFRESH_TOKEN is not listed: it rotates, so services/x_auth.py reads and reseals
+# the credstore file itself.
+LoadCredentialEncrypted=XAI_API_KEY:%h/.config/credstore.encrypted/XAI_API_KEY.cred
+LoadCredentialEncrypted=X_API_KEY:%h/.config/credstore.encrypted/X_API_KEY.cred
+LoadCredentialEncrypted=X_API_SECRET:%h/.config/credstore.encrypted/X_API_SECRET.cred
+LoadCredentialEncrypted=X_BEARER_TOKEN:%h/.config/credstore.encrypted/X_BEARER_TOKEN.cred
+LoadCredentialEncrypted=X_CLIENT_ID:%h/.config/credstore.encrypted/X_CLIENT_ID.cred
+LoadCredentialEncrypted=X_CLIENT_SECRET:%h/.config/credstore.encrypted/X_CLIENT_SECRET.cred
 ExecStart=%h/tuna-starlink-app/backend/.venv/bin/uvicorn main:app --host 0.0.0.0 --port 8010
 Restart=always
 RestartSec=5

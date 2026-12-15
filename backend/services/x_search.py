@@ -175,24 +175,12 @@ _LANE_MATCH: dict[str, tuple[str, ...]] = {
 
 
 def _client():
+    """App-only (Bearer Token) client: search is a read and never posts (BrainShare #750)."""
     import tweepy
 
-    if not all(
-        [
-            settings.X_API_KEY,
-            settings.X_API_SECRET,
-            settings.X_ACCESS_TOKEN,
-            settings.X_ACCESS_TOKEN_SECRET,
-        ]
-    ):
-        raise RuntimeError("X credentials incomplete for search")
-    return tweepy.Client(
-        consumer_key=settings.X_API_KEY,
-        consumer_secret=settings.X_API_SECRET,
-        access_token=settings.X_ACCESS_TOKEN,
-        access_token_secret=settings.X_ACCESS_TOKEN_SECRET,
-        wait_on_rate_limit=False,
-    )
+    if not settings.X_BEARER_TOKEN:
+        raise RuntimeError("X_BEARER_TOKEN is not sealed; search needs it")
+    return tweepy.Client(bearer_token=settings.X_BEARER_TOKEN, wait_on_rate_limit=False)
 
 
 def _clean_line(text: str) -> str:
@@ -280,7 +268,6 @@ def _run_query(
             query=query,
             max_results=max_results,
             tweet_fields=["public_metrics", "created_at", "lang"],
-            user_auth=True,
         )
     except Exception as e:
         log.warning("X search query failed: %s — %s", query[:60], e)

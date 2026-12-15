@@ -1,4 +1,11 @@
-"""X publish — image + Tuna Starlink body (longer form, no hashtags, no reply)."""
+"""X publish: one post with the plate image and its caption, then one reply with the link.
+
+X rules for the posting account (Steven, BrainShare #750): the post carries no link; the plate
+link is the only thing in one reply to that post. One attempt per call: a refusal (403,
+429, anything) stops the run and is raised, never retried with reworded text. A run
+that already has a post is never posted again. Posts with OAuth 2.0
+(services/x_auth.py).
+"""
 
 from __future__ import annotations
 
@@ -7,12 +14,13 @@ import json
 import logging
 import re
 import subprocess
-import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+import requests
 
 from config import settings
 from services import art_store
@@ -21,17 +29,13 @@ log = logging.getLogger("tuna-starlink.x_publish")
 _TWEET_MAX = 4000
 _PLATE_ORIGIN = "https://planethack.space"
 _RUN_ID = re.compile(r"^[A-Za-z0-9_-]+$")
+API = "https://api.x.com/2"
 
 
 def x_credentials_ready() -> bool:
-    return all(
-        [
-            settings.X_API_KEY,
-            settings.X_API_SECRET,
-            settings.X_ACCESS_TOKEN,
-            settings.X_ACCESS_TOKEN_SECRET,
-        ]
-    )
+    from services import x_auth
+
+    return bool(settings.X_CLIENT_ID and settings.X_CLIENT_SECRET and x_auth.refresh_token_sealed())
 
 
 def _clip(text: str, limit: int = _TWEET_MAX) -> str:
@@ -52,61 +56,8 @@ def plate_url_for(run_id: str | None) -> str | None:
     return f"{_PLATE_ORIGIN}/p/{_export_module().plate_code(rid)}"
 
 
-def _split_plate(text: str) -> tuple[str, str | None]:
-    if "\n" not in text:
-        return text, None
-    caption, last = text.rsplit("\n", 1)
-    if last.startswith(f"{_PLATE_ORIGIN}/p/"):
-        return caption, last
-    return text, None
-
-
-def _join_plate(caption: str, url: str, limit: int) -> str:
-    """Caption, then the plate URL on its own line. The URL is never clipped."""
-    url = url.strip()
-    caption = (caption or "").strip()
-    if not url:
-        return _clip(caption, limit)
-    if len(url) > limit:
-        return url
-    room = limit - len(url) - 1
-    if room <= 0 or not caption:
-        return url
-    clipped = _clip(caption, room)
-    if not clipped:
-        return url
-    return f"{clipped}\n{url}"
-
-
-def clip_keeping_plate(text: str, limit: int) -> str:
-    caption, url = _split_plate(text or "")
-    if not url:
-        return _clip(text, limit)
-    return _join_plate(caption, url, limit)
-
-
-def tweet_bodies(text: str) -> list[str]:
-    """Long body, then a 280-character fallback. Both keep the full plate URL."""
-    cleaned = re.sub(r"#\w+", "", text or "").strip()
-    base = clip_keeping_plate(cleaned, _TWEET_MAX)
-    bodies = [base] if base else []
-    if not base:
-        return bodies
-    if len(base) > 280:
-        bodies.append(clip_keeping_plate(base, 280))
-        return bodies
-    caption, url = _split_plate(base)
-    if url:
-        variant = _join_plate(caption.rstrip(".!") + " ·", url, 280)
-    else:
-        variant = _clip(base.rstrip(".!") + " ·", 280)
-    if variant and variant != base:
-        bodies.append(variant)
-    return bodies
-
-
 def build_main_post(meta: dict[str, Any] | None = None) -> str:
-    """Main X body: Tuna Starlink caption, then the plate URL on its own line."""
+    """Main X body: the Tuna Starlink caption only. No link, no hashtags."""
     meta = meta or {}
     from services.xai_chat import _clean_post_body
 
@@ -119,66 +70,71 @@ def build_main_post(meta: dict[str, Any] | None = None) -> str:
                 break
     if not body:
         body = "A live story from the wire."
-    # Cleaner strips URLs and hashtags. The plate link is added after that.
+    # The cleaner strips URLs and hashtags; strip any URL it let through as well.
     body = _clean_post_body(body, _TWEET_MAX) or "A live story from the wire."
-    url = plate_url_for(str(meta.get("run_id") or ""))
-    if not url:
-        return body
-    return _join_plate(body, url, _TWEET_MAX)
+    body = re.sub(r"https?://\S+", "", re.sub(r"#\w+", "", body))
+    body = re.sub(r"[ \t]{2,}", " ", body).strip()
+    return _clip(body or "A live story from the wire.", _TWEET_MAX)
 
 
-def _client_pair():
-    import tweepy
-
-    if not x_credentials_ready():
-        raise RuntimeError("X credentials incomplete")
-    auth = tweepy.OAuth1UserHandler(
-        settings.X_API_KEY,
-        settings.X_API_SECRET,
-        settings.X_ACCESS_TOKEN,
-        settings.X_ACCESS_TOKEN_SECRET,
-    )
-    api_v1 = tweepy.API(auth)
-    client = tweepy.Client(
-        consumer_key=settings.X_API_KEY,
-        consumer_secret=settings.X_API_SECRET,
-        access_token=settings.X_ACCESS_TOKEN,
-        access_token_secret=settings.X_ACCESS_TOKEN_SECRET,
-        wait_on_rate_limit=True,
-    )
-    return api_v1, client
+def build_link_reply(run_id: str | None) -> str | None:
+    """The reply under the post: the plate's page link and nothing else."""
+    return plate_url_for(run_id)
 
 
-def _create_main_tweet(
-    client, api_v1, img_path: str, text: str
-) -> tuple[str, str]:
-    """Upload media + create main tweet. Retries on 403 with slight variants."""
-    media = api_v1.media_upload(img_path)
-    media_id = media.media_id
-    candidates = tweet_bodies(text)
+def _x_error(what: str, resp: requests.Response) -> RuntimeError:
+    return RuntimeError(f"X {what} refused: {resp.status_code} {resp.text[:300]}")
 
-    last_err: BaseException | None = None
-    for i, body in enumerate(candidates):
-        try:
-            if i:
-                time.sleep(1.5 * i)
-            root = client.create_tweet(
-                text=body,
-                media_ids=[media_id],
-                user_auth=True,
-            )
-            post_id = str(root.data["id"])
-            handle = settings.X_ACCOUNT_HANDLE.lstrip("@") or "i"  # x.com/i/status/<id> works without a handle
-            return post_id, f"https://x.com/{handle}/status/{post_id}"
-        except Exception as e:
-            last_err = e
-            log.warning("X main tweet attempt %s failed: %s", i + 1, e)
-            continue
 
-    raise RuntimeError(
-        f"X main post failed after retries: {type(last_err).__name__}: {last_err}. "
-        "Often rate-limit, duplicate, or Free-tier write cap — wait a few minutes and retry."
-    )
+def _upload_image(img_path: str) -> str:
+    from services import x_auth
+
+    with open(img_path, "rb") as fh:
+        resp = requests.post(
+            f"{API}/media/upload",
+            headers=x_auth.auth_header(),
+            files={"media": (Path(img_path).name, fh)},
+            data={"media_category": "tweet_image"},
+            timeout=120,
+        )
+    if resp.status_code not in (200, 201):
+        raise _x_error("media upload", resp)
+    return str(resp.json()["data"]["id"])
+
+
+def _create_post(body: dict[str, Any]) -> str:
+    from services import x_auth
+
+    resp = requests.post(f"{API}/tweets", headers=x_auth.auth_header(), json=body, timeout=30)
+    if resp.status_code not in (200, 201):
+        raise _x_error("post", resp)
+    return str(resp.json()["data"]["id"])
+
+
+def _post_url(post_id: str) -> str:
+    handle = settings.X_ACCOUNT_HANDLE.lstrip("@") or "i"  # x.com/i/status/<id> works without a handle
+    return f"https://x.com/{handle}/status/{post_id}"
+
+
+def _post_link_reply(meta: dict[str, Any]) -> dict[str, Any]:
+    """One reply under meta's post with the plate link. Saved in meta; never twice."""
+    if meta.get("x_reply_id"):
+        return {"x_reply_id": meta["x_reply_id"], "reply_failed": False}
+    link = build_link_reply(str(meta.get("run_id") or ""))
+    if not link:
+        return {"x_reply_id": None, "reply_failed": False, "reply_error": "no plate link"}
+    try:
+        reply_id = _create_post({"text": link, "reply": {"in_reply_to_tweet_id": meta["x_post_id"]}})
+    except Exception as e:
+        log.warning("link reply failed run=%s: %s", meta.get("run_id"), e)
+        meta["x_reply_error"] = f"{type(e).__name__}: {e}"
+        art_store.save_run(meta)
+        return {"x_reply_id": None, "reply_failed": True, "reply_error": meta["x_reply_error"]}
+    meta["x_reply_id"] = reply_id
+    meta["x_reply_text"] = link
+    meta.pop("x_reply_error", None)
+    art_store.save_run(meta)
+    return {"x_reply_id": reply_id, "reply_failed": False}
 
 
 def _repo_root() -> Path:
@@ -288,7 +244,7 @@ def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
     if not post_text:
         raise RuntimeError("run has no X caption")
 
-    if meta.get("x_post_id") and not meta.get("x_force_repost"):
+    if meta.get("x_post_id"):
         return {
             "ok": True,
             "already_posted": True,
@@ -297,22 +253,22 @@ def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
             "x_url": meta.get("x_url"),
             "handle": settings.X_ACCOUNT_HANDLE,
             "post_text": meta.get("x_caption_posted") or post_text,
-            "replies": [],
-            "reply_count": 0,
+            "x_reply_id": meta.get("x_reply_id"),
         }
 
     _push_plate_before_tweet(run_id)
 
-    api_v1, client = _client_pair()
-    post_id, x_url = _create_main_tweet(client, api_v1, str(img), post_text)
+    media_id = _upload_image(str(img))
+    post_id = _create_post({"text": post_text, "media": {"media_ids": [media_id]}})
+    x_url = _post_url(post_id)
 
     meta["x_post_id"] = post_id
     meta["x_url"] = x_url
     meta["x_handle"] = settings.X_ACCOUNT_HANDLE
     meta["x_posted_at"] = datetime.now(timezone.utc).isoformat()
     meta["x_caption_posted"] = post_text
-    meta["x_replies"] = []
     art_store.save_run(meta)
+    reply = _post_link_reply(meta)
     feed_refresh_error = _refresh_feed_after_tweet(run_id)
 
     # Permanent retire — posted wire must never be re-picked on the next generate
@@ -333,9 +289,7 @@ def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
         "caption": post_text,  # API compat
         "post_text": post_text,
         "plate_url": plate_url_for(run_id),
-        "replies": [],
-        "reply_count": 0,
-        "reply_failed": False,
+        **reply,
     }
     if feed_refresh_error:
         result["feed_refresh_error"] = feed_refresh_error
@@ -343,17 +297,13 @@ def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
 
 
 def reply_to_existing(run_id: str) -> dict[str, Any]:
-    """No-op: single-post contract (no reply)."""
+    """Repair: post the link reply under a run's post when it is missing. Never twice."""
     meta = art_store.load_run(run_id)
     if not meta:
         raise FileNotFoundError(f"run not found: {run_id}")
-    return {
-        "ok": True,
-        "skipped": True,
-        "note": "replies disabled — main post is the Tuna Starlink caption",
-        "run_id": run_id,
-        "x_url": meta.get("x_url"),
-    }
+    if not meta.get("x_post_id"):
+        raise RuntimeError("run has no X post to reply under")
+    return {"ok": True, "run_id": run_id, "x_url": meta.get("x_url"), **_post_link_reply(meta)}
 
 
 def preview_post(run_id: str) -> dict[str, Any]:
@@ -370,12 +320,12 @@ def preview_post(run_id: str) -> dict[str, Any]:
         "x_url": meta.get("x_url"),
         "main_post": posted,
         "main_chars": len(posted),
-        "comments": [],
-        "comment_count": 0,
+        "link_reply": build_link_reply(run_id),
+        "x_reply_id": meta.get("x_reply_id"),
         "stream_slug": meta.get("stream_slug"),
         "events_source": meta.get("events_source"),
         "limits": {
             "chars_per_tweet": _TWEET_MAX,
-            "note": "Main: Tuna Starlink caption on the image, long-form, no hashtags, no reply.",
+            "note": "Post: caption on the image, no link, no hashtags. Reply: the plate link only.",
         },
     }

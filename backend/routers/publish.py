@@ -8,7 +8,7 @@ router = APIRouter(prefix="/publish")
 
 class PublishBody(BaseModel):
     run_id: str
-    with_comments: bool = False  # replies off — main post is the stream
+    with_comments: bool = False  # unused; the link reply is always posted
 
 
 @router.get("/status")
@@ -17,8 +17,8 @@ async def publish_status():
         "credentials_ready": x_publish.x_credentials_ready(),
         "handle": __import__("config", fromlist=["settings"]).settings.X_ACCOUNT_HANDLE,
         "flow": {
-            "main": "image + Tuna Starlink caption (longer form, no hashtags)",
-            "comment_1": "none",
+            "main": "image + Tuna Starlink caption (longer form, no link, no hashtags)",
+            "reply_1": "the plate link, alone",
         },
     }
 
@@ -38,24 +38,15 @@ async def publish_to_x(body: PublishBody):
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except RuntimeError as e:
-        # Includes our cleaned "X main post failed after retries…" messages
+        # X's refusal, as X gave it. No retry: a refused post is looked at, not reworded.
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        msg = str(e)
-        if "403" in msg or "Forbidden" in type(e).__name__:
-            raise HTTPException(
-                status_code=429,
-                detail=(
-                    "X returned 403 Forbidden (often rate-limit, duplicate, or Free-tier "
-                    f"write cap). Wait a few minutes and retry. Raw: {msg}"
-                ),
-            )
         raise HTTPException(status_code=502, detail=f"{type(e).__name__}: {e}")
 
 
 @router.post("/x/reply")
 async def publish_reply_only(body: PublishBody):
-    """Repair: add the news-context comment onto an already-posted main tweet."""
+    """Repair: post the missing link reply under an already-posted plate. Never twice."""
     try:
         return x_publish.reply_to_existing(body.run_id)
     except FileNotFoundError as e:

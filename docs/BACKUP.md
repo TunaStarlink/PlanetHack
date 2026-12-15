@@ -205,6 +205,8 @@ Names and places only.
 
 | Secret | Where it lives | In a run | If it is lost |
 |---|---|---|---|
-| `XAI_API_KEY` | `backend/.env.local` | `secrets/studio.tar.gz.gpg` | a new key in the xAI console |
-| `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET` | `backend/.env.local` | `secrets/studio.tar.gz.gpg` | the X developer portal; the access tokens are the posting account's |
+| `XAI_API_KEY` | sealed: `~/.config/credstore.encrypted/XAI_API_KEY.cred` (`systemd-creds --user`, this Beelink's host key) | no: a sealed file opens only on this box | a new key on the TunaStarlink team in the xAI console, then seal it (BrainShare #750) |
+| `X_API_KEY`, `X_API_SECRET`, `X_BEARER_TOKEN` | sealed, the same folder | no | console.x.com, app "TunaStarlink Planet Hack" (owned by @TunaStarlink): Keys and Tokens, regenerate, then seal each |
+| `X_CLIENT_ID`, `X_CLIENT_SECRET` | sealed, the same folder | no | the same app's OAuth 2.0 settings (Automated App / Bot, callback `http://127.0.0.1:8765/callback`) |
+| `X_REFRESH_TOKEN` | sealed, the same folder; X rotates it on every refresh and `services/x_auth.py` reseals it | no | sign in again as @TunaStarlink with BrainShare `files/issue-750/mint_x_750.py` |
 | The droplet's SSH private key | `~/.ssh/`, named in `~/.ssh/config` | `secrets/studio.tar.gz.gpg` | a new key added to the droplet's `authorized_keys` from the DigitalOcean console |

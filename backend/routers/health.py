@@ -66,7 +66,7 @@ async def health():
         "search_enabled": settings.X_SEARCH_ENABLED,
         "search_ttl_minutes": settings.X_SEARCH_TTL_MINUTES,
         "search_cache": x_search.cache_stats(),
-        "note": "post+media only; recent-search OFF unless X_SEARCH_ENABLED=true",
+        "note": "posts via OAuth 2.0 (link in the reply); search reads with the bearer, OFF unless X_SEARCH_ENABLED=true",
     }
 
     from services import events as events_svc

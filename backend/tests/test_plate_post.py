@@ -1,4 +1,4 @@
-"""Plate URL on the X post, and a two-hour trigger that is not the old peak window."""
+"""The X post has no link and the plate URL is its reply; a two-hour trigger that is not the old peak window."""
 
 from __future__ import annotations
 
@@ -13,10 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from services import scheduler  # noqa: E402
 from services.x_publish import (  # noqa: E402
+    build_link_reply,
     build_main_post,
-    clip_keeping_plate,
     plate_url_for,
-    tweet_bodies,
 )
 
 TZ = ZoneInfo("America/New_York")
@@ -24,11 +23,13 @@ SHORT = re.compile(r"^https://planethack\.space/p/[0-9A-Za-z]{7}$")
 
 
 class PlatePostText(unittest.TestCase):
-    def test_known_meta_keeps_the_url_on_its_own_line(self) -> None:
+    """BrainShare #750: no link in the post; the link is the reply, alone."""
+
+    def test_post_has_no_link_and_the_reply_is_the_link(self) -> None:
         text = build_main_post(
             {
                 "run_id": "20261112_125109",
-                "caption": "Starship stacked on the pad. #notag The dish heard it first.",
+                "caption": "Starship stacked on the pad. #notag The dish heard it first. https://x.co/abc",
             }
         )
         url = plate_url_for("20261112_125109")
@@ -36,39 +37,23 @@ class PlatePostText(unittest.TestCase):
         assert url is not None
         self.assertRegex(url, SHORT)
         self.assertNotIn("20261112", url)
-        self.assertEqual(url, plate_url_for("20261112_125109"))
-        self.assertIn(url, text)
-        self.assertTrue(text.endswith(url))
-        self.assertNotIn("#notag", text)
-        caption, _, link = text.rpartition("\n")
-        self.assertEqual(link, url)
-        self.assertNotIn("http", caption)
-        bodies = tweet_bodies(text)
-        self.assertGreaterEqual(len(bodies), 1)
-        for body in bodies:
-            self.assertIn(url, body)
-
-    def test_280_fallback_keeps_the_full_url(self) -> None:
-        caption = "Starship stacked on the pad and the booster walked out. " * 40
-        text = build_main_post({"run_id": "abc_DEF-1", "caption": caption})
-        url = plate_url_for("abc_DEF-1")
-        self.assertIsNotNone(url)
-        assert url is not None
-        self.assertRegex(url, SHORT)
-        self.assertIn(url, text)
-        self.assertGreater(len(text), 280)
-        bodies = tweet_bodies(text)
-        self.assertGreaterEqual(len(bodies), 2)
-        short = bodies[-1]
-        self.assertLessEqual(len(short), 280)
-        self.assertTrue(short.endswith(url))
-        self.assertIn(url, clip_keeping_plate(text, 280))
-
-    def test_bad_run_id_adds_no_link(self) -> None:
-        self.assertIsNone(plate_url_for("bad id"))
-        text = build_main_post({"run_id": "bad id", "caption": "Just the caption."})
+        self.assertNotIn("http", text)
         self.assertNotIn("planethack.space", text)
-        self.assertIn("Just the caption.", text)
+        self.assertNotIn("#notag", text)
+        self.assertIn("The dish heard it first.", text)
+        self.assertEqual(build_link_reply("20261112_125109"), url)
+
+    def test_long_caption_is_clipped_with_no_link(self) -> None:
+        caption = "Starship stacked on the pad and the booster walked out. " * 100
+        text = build_main_post({"run_id": "abc_DEF-1", "caption": caption})
+        self.assertLessEqual(len(text), 4000)
+        self.assertNotIn("http", text)
+
+    def test_bad_run_id_has_no_reply_link(self) -> None:
+        self.assertIsNone(plate_url_for("bad id"))
+        self.assertIsNone(build_link_reply("bad id"))
+        text = build_main_post({"run_id": "bad id", "caption": "Just the caption."})
+        self.assertEqual(text, "Just the caption.")
 
 
 class HourlySchedule(unittest.TestCase):

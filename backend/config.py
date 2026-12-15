@@ -1,4 +1,40 @@
+import os
+import subprocess
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Keys are sealed with `systemd-creds --user encrypt` into the credstore, one file per
+# name (BrainShare #750). Under tuna-starlink.service they arrive decrypted in
+# $CREDENTIALS_DIRECTORY (LoadCredentialEncrypted=); from a shell they are decrypted
+# from the credstore on load. A sealed key wins over any value in .env.local.
+CREDSTORE = Path(os.environ.get("TSL_CREDSTORE", "~/.config/credstore.encrypted")).expanduser()
+SEALED = (
+    "XAI_API_KEY",
+    "X_API_KEY",
+    "X_API_SECRET",
+    "X_BEARER_TOKEN",
+    "X_CLIENT_ID",
+    "X_CLIENT_SECRET",
+)
+
+
+def read_sealed(name: str) -> str:
+    """One sealed key, or "" when it is not sealed. Never logs the value."""
+    run_dir = os.environ.get("CREDENTIALS_DIRECTORY")
+    if run_dir and (Path(run_dir) / name).is_file():
+        return (Path(run_dir) / name).read_text().strip()
+    cred = CREDSTORE / f"{name}.cred"
+    if not cred.is_file():
+        return ""
+    out = subprocess.run(
+        ["systemd-creds", "--user", "decrypt", f"--name={name}", str(cred), "-"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return out.stdout.strip() if out.returncode == 0 else ""
+
 
 
 class Settings(BaseSettings):
@@ -71,12 +107,20 @@ class Settings(BaseSettings):
     LEMONADE_URL: str = "http://127.0.0.1:13305"
     LEMONADE_MODEL: str = "Qwen3-4B-GGUF"
 
-    # X OAuth 1.0a — the posting account's access tokens (post + media only by default)
+    # The X app (BrainShare #750): every key sealed, never in .env.local.
+    # Consumer key and secret plus the app-only bearer: reads (recent search).
     X_API_KEY: str = ""
     X_API_SECRET: str = ""
-    X_ACCESS_TOKEN: str = ""
-    X_ACCESS_TOKEN_SECRET: str = ""
+    X_BEARER_TOKEN: str = ""
+    # OAuth 2.0 client: posts as the account in X_ACCOUNT_HANDLE with the sealed, rotating X_REFRESH_TOKEN
+    # (services/x_auth.py; minted by BrainShare files/issue-750/mint_x_750.py).
+    X_CLIENT_ID: str = ""
+    X_CLIENT_SECRET: str = ""
     X_ACCOUNT_HANDLE: str = ""  # the posting account, e.g. @handle: set it in .env.local
 
 
 settings = Settings()
+for _name in SEALED:
+    _value = read_sealed(_name)
+    if _value:
+        setattr(settings, _name, _value)
