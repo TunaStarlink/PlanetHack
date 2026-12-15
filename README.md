@@ -145,15 +145,10 @@ AUTO_PUBLISH=true
 X_ACCOUNT_HANDLE=@<handle>
 ```
 
-OAuth pin helper (authorize the posting account under your developer app):
-
-```bash
-# start flow prints a URL — log into X as the posting account, authorize, get PIN
-# then:
-python scripts/x-oauth-finish.py <PIN>
-```
-
-That writes access tokens into `backend/.env.local`. Restart the backend after any env change.
+Signing in the posting account (OAuth 2.0; new X apps have no OAuth 1.0a): BrainShare
+`files/issue-750/mint_x_750.py` opens a one-time sign-in and seals the refresh token as
+`X_REFRESH_TOKEN`; `services/x_auth.py` refreshes it and reseals each rotated one. No token is
+written to an env file.
 
 ---
 
