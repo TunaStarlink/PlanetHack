@@ -1,7 +1,7 @@
 .PHONY: help backend frontend install-backend install-frontend dry-run build compose-up clean public-feed install-public public
 
 help:
-	@echo "TunaStarLink — Planet Hack"
+	@echo "Planet Hack"
 	@echo ""
 	@echo "  make install-backend   venv + pip"
 	@echo "  make install-frontend  npm install"

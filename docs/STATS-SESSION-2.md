@@ -2,7 +2,7 @@
 
 Session 2 continued the same Grok Build conversation after Session 1 wrap (**2026-07-22**).
 
-**Repo:** https://github.com/TunaStreetTest/tuna-starlink-app  
+**Repo:** https://github.com/TunaStarlink/PlanetHack  
 **Model:** grok-4.5  
 **Phase:** style lanes → X search → peak schedule → multi-source wire pack → full-budget Generative Stream
 

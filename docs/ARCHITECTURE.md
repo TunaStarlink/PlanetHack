@@ -1,15 +1,15 @@
-# Architecture — TunaStarLink / Planet Hack
+# Architecture — Planet Hack
 
 ```
 ┌─────────────────────────────────────────────┐
-│  Beelink TunaStarlink (Windows + Starlink)  │
+│  Beelink (Windows + Starlink)               │
 │                                             │
-│   Browser ──► TunaStarLink App (:8091)      │
+│   Browser ──► Planet Hack (:8091)           │
 │                 │                           │
 │                 ├─ News stream (RSS → disk) │
 │                 ├─ Grok chat (xAI cloud)    │
 │                 ├─ Imagine   (xAI cloud)    │
-│                 ├─ X publish (@tunastarlink)│
+│                 ├─ X publish                │
 │                 └─ ./art  (local disk)      │
 │                                             │
 │   Optional: Lemonade :13305 (text only)     │

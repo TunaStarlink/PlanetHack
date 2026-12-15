@@ -145,7 +145,7 @@ mkdir -p /tmp/setup && tar -xzf $RUN/studio/setup.tar.gz -C /tmp/setup
 cat /tmp/setup/state.tsv
 
 # the checkout at the backed-up HEAD, its uncommitted work and untracked files
-git clone https://github.com/TunaStreetTest/tuna-starlink-app.git ~/tuna-starlink-app
+git clone https://github.com/TunaStarlink/PlanetHack.git ~/tuna-starlink-app
 cd ~/tuna-starlink-app
 git checkout -b restored "$(cat $RUN/studio/repo.head)"
 git apply $RUN/studio/repo.patch

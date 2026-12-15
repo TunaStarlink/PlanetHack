@@ -1,7 +1,7 @@
 ---
 name: session-wrap
 description: >
-  Close a Planet Hack / tuna-starlink-app Grok Build session: measure whole-repo LOC,
+  Close a Planet Hack (PlanetHack repo) Grok Build session: measure whole-repo LOC,
   write or update session stats docs, refresh README totals tables, commit, and push.
   Use when the user says wrap up, close session, update stats, session wrap, end of
   session, ship stats, or runs /session-wrap.
@@ -13,7 +13,7 @@ Run this at the end of a focused build session so **whole-repo totals stay hones
 
 ## Preconditions
 
-- Working directory is the **tuna-starlink-app** repo root (or `cwd` contains `backend/` + `docs/STATS.md`).
+- Working directory is the **PlanetHack** repo root (checked out at `~/tuna-starlink-app`) (or `cwd` contains `backend/` + `docs/STATS.md`).
 - Do **not** commit secrets (`.env`, `.env.local`, tokens).
 - Ask before `git push` only if the user has not already said to ship / wrap / push.
 

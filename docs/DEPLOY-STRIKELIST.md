@@ -1,4 +1,4 @@
-# Deploy strike list — TunaStarLink / Planet Hack
+# Deploy strike list — Planet Hack
 
 **Full Beelink steps:** [`docs/BEELINK-INSTALL.md`](BEELINK-INSTALL.md).
 
@@ -10,12 +10,12 @@
 - [ ] `make dry-run` succeeds
 - [ ] `make backend` + `make frontend` — Studio UI loads
 - [ ] One **real** generation (`DRY_RUN=false` + `XAI_API_KEY`) produces a PNG worth looking at
-- [ ] X tokens for **@tunastarlink** in `backend/.env.local`
+- [ ] X tokens for the posting account in `backend/.env.local`
 - [ ] Optional: try all four styles once
 
 ---
 
-## B. Beelink `TunaStarlink` (primary home)
+## B. The Beelink (primary home)
 
 ### Prerequisites
 
@@ -26,7 +26,7 @@
 
 ### Install
 
-- [ ] Clone or copy `tuna-starlink-app` onto the Beelink
+- [ ] Clone or copy PlanetHack onto the Beelink
 - [ ] Create art directory (e.g. `D:\TunaStarLink\art` or repo `./art`)
 - [ ] Create `.env` next to `docker-compose.yml` (see README full env — XAI + all four X OAuth fields)
 
@@ -45,7 +45,7 @@ X_API_KEY=...
 X_API_SECRET=...
 X_ACCESS_TOKEN=...
 X_ACCESS_TOKEN_SECRET=...
-X_ACCOUNT_HANDLE=@tunastarlink
+X_ACCOUNT_HANDLE=@<handle>
 ```
 
 - [ ] `docker compose up --build -d`  **or** native backend + static frontend
@@ -62,7 +62,7 @@ X_ACCOUNT_HANDLE=@tunastarlink
 
 ## C. Quality gate for automation
 
-- [x] Real Imagine pieces postable on @tunastarlink
+- [x] Real Imagine pieces postable on X
 - [x] Style rotation (random hourly)
 - [x] News stream taps fresh headlines
 - [ ] Beelink install day

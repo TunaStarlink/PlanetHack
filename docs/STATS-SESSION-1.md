@@ -2,7 +2,7 @@
 
 Greenfield session that created `tuna-starlink-app` from scratch (**2026-07-21/22**).
 
-**Repo:** https://github.com/TunaStreetTest/tuna-starlink-app  
+**Repo:** https://github.com/TunaStarlink/PlanetHack  
 **Model:** grok-4.5  
 **Phase:** scaffold → RSS news stream → Imagine 16:9 → gallery → X @tunastarlink → first schedule
 

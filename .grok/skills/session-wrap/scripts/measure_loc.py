@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure product LOC for tuna-starlink-app (session-wrap helper)."""
+"""Measure product LOC for PlanetHack (session-wrap helper)."""
 
 from __future__ import annotations
 

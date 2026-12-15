@@ -1,11 +1,11 @@
-# TunaStarLink App — Planet Hack
+# Planet Hack
 
-Cool tech wire (**SpaceX / Tesla / xAI / NVIDIA / AI**) → **newest story first** → **Grok art director** → **xAI Imagine** (neon matrix CGI) → Studio gallery → **@tunastarlink** on X.
+Cool tech wire (**SpaceX / Tesla / xAI / NVIDIA / AI**) → **newest story first** → **Grok art director** → **xAI Imagine** (neon matrix CGI) → Studio gallery → X.
 
 Series look: hacker-movie **3D digital cyberspace / hacking the planet**.  
-Home host: **Beelink SER9 (`TunaStarlink`)** on Starlink (also runs fine on a laptop).
+Home host: **the Beelink SER9** on Starlink (also runs fine on a laptop).
 
-**Repo:** https://github.com/TunaStreetTest/tuna-starlink-app
+**Repo:** https://github.com/TunaStarlink/PlanetHack
 
 ---
 
@@ -137,19 +137,19 @@ AUTO_PUBLISH=true
 # SCHEDULE_MAX_RUNS_PER_DAY=5
 # SCHEDULE_TIMEZONE=America/New_York
 
-# --- X / @tunastarlink (OAuth 1.0a) ---
+# --- X posting account (OAuth 1.0a) ---
 # post+media only by default; search is X_SEARCH_ENABLED (off).
 X_API_KEY=
 X_API_SECRET=
 X_ACCESS_TOKEN=
 X_ACCESS_TOKEN_SECRET=
-X_ACCOUNT_HANDLE=@tunastarlink
+X_ACCOUNT_HANDLE=@<handle>
 ```
 
-OAuth pin helper (authorize @tunastarlink under your developer app):
+OAuth pin helper (authorize the posting account under your developer app):
 
 ```bash
-# start flow prints a URL — log into X as @tunastarlink, authorize, get PIN
+# start flow prints a URL — log into X as the posting account, authorize, get PIN
 # then:
 python scripts/x-oauth-finish.py <PIN>
 ```
@@ -158,7 +158,7 @@ That writes access tokens into `backend/.env.local`. Restart the backend after a
 
 ---
 
-## X (@tunastarlink)
+## X
 
 | Step | Content |
 |---|---|

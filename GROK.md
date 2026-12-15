@@ -1,16 +1,16 @@
-# Read this first (TunaStarLink / Planet Hack)
+# Read this first (Planet Hack)
 
 ## Scope
 
-FastAPI + React control plane: news stream, Grok art director, xAI Imagine (16:9 neon matrix CGI), gallery, X post to **@tunastarlink** (Tuna Starlink caption on the image; facts from the wire).
+FastAPI + React control plane: news stream, Grok art director, xAI Imagine (16:9 neon matrix CGI), gallery, X post to the account in `X_ACCOUNT_HANDLE` (Tuna Starlink caption on the image; facts from the wire).
 
 ## Secrets
 
-Only in `.env` / `backend/.env.local` — never commit. X access tokens must be **@tunastarlink**.
+Only in `.env` / `backend/.env.local` — never commit. X access tokens must belong to the account in `X_ACCOUNT_HANDLE`.
 
 ## Hosting
 
-Primary: **Beelink TunaStarlink** on Starlink. See `docs/BEELINK-INSTALL.md`.
+Primary: **the Beelink** on Starlink. See `docs/BEELINK-INSTALL.md`.
 
 ## Key paths
 

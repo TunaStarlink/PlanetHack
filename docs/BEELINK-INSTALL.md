@@ -1,6 +1,6 @@
-# Beelink install — TunaStarLink / Planet Hack
+# Beelink install — Planet Hack
 
-Primary home for this app: **Windows host `TunaStarlink` (Beelink SER9 MAX) on Starlink**.
+Primary home for this app: **the Beelink SER9 MAX (Windows) on Starlink**.
 
 ---
 
@@ -8,9 +8,9 @@ Primary home for this app: **Windows host `TunaStarlink` (Beelink SER9 MAX) on S
 
 | Component | Required? | Notes |
 |---|---|---|
-| TunaStarLink app (Docker or Python) | **Yes** | Generate + gallery + X post |
+| Planet Hack (Docker or Python) | **Yes** | Generate + gallery + X post |
 | Internet (Starlink) | **Yes** | xAI Imagine + X API |
-| `XAI_API_KEY` + X tokens for **@tunastarlink** | **Yes** | In `.env` |
+| `XAI_API_KEY` + X tokens for the posting account | **Yes** | In `.env` |
 | Local disk for `art/` | **Yes** | PNGs + meta.json |
 | Lemonade | Optional | Text only (`EDGE_TEXT=lemonade`) |
 | Docker Desktop | Recommended | One-command runtime |
@@ -68,15 +68,15 @@ SCHEDULE_ENABLED=false
 AUTO_PUBLISH=true
 X_SEARCH_ENABLED=false
 
-# X — @tunastarlink user tokens (same developer app as TunaStreetTest is OK)
+# X — posting-account user tokens (a developer app shared with another account is OK)
 X_API_KEY=...
 X_API_SECRET=...
 X_ACCESS_TOKEN=...
 X_ACCESS_TOKEN_SECRET=...
-X_ACCOUNT_HANDLE=@tunastarlink
+X_ACCOUNT_HANDLE=@<handle>
 ```
 
-**Do not** reuse @TunaStreetTest *access* tokens. App API key/secret can be the same developer project; access tokens must be for **@tunastarlink**.
+**Do not** reuse another account's *access* tokens. App API key/secret can be the same developer project; access tokens must be for the account in `X_ACCOUNT_HANDLE`.
 
 ---
 
@@ -192,7 +192,7 @@ Survives container exits; Docker Desktop must be running.
 2. Health: **xai** + **x** green  
 3. Studio → Run once  
 4. Gallery → confirm PNG + Tuna Starlink caption  
-5. If `AUTO_PUBLISH=true`, check **@tunastarlink**  
+5. If `AUTO_PUBLISH=true`, check the posting account on X  
 
 Starlink tip: each run downloads **one image** (~0.5 MB). No model weights over the link.
 

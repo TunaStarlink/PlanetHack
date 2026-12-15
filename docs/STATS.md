@@ -1,6 +1,6 @@
 # Planet Hack — build stats (whole repo)
 
-Rolling tallies for **tuna-starlink-app**. Per-session write-ups:
+Rolling tallies for **PlanetHack**. Per-session write-ups:
 
 | Session | File | When | Focus |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Rolling tallies for **tuna-starlink-app**. Per-session write-ups:
 | **13** | [`STATS-SESSION-13.md`](STATS-SESSION-13.md) | 2026-08-22 | Tuna Starlink long posts · heaven/Tron kill · Imagine API |
 | **14** | [`STATS-SESSION-14.md`](STATS-SESSION-14.md) | 2026-10-30/31 | Public television: new plates, full-size popout, knob channel controls |
 
-**Repo:** https://github.com/TunaStreetTest/tuna-starlink-app  
+**Repo:** https://github.com/TunaStarlink/PlanetHack  
 **Model:** grok-4.7 (S14); grok-4.6 (S11–S13); earlier sessions grok-4.5
 
 ---
