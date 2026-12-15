@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
     scheduler.stop_scheduler()
 
 
-app = FastAPI(title="TunaStarLink — Planet Hack", lifespan=lifespan)
+app = FastAPI(title="Planet Hack", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

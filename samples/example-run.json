@@ -9,7 +9,7 @@
   "events": "- Example headline one\n- Example headline two",
   "events_source": "news-stream",
   "egress_bytes": 0,
-  "x_url": "https://x.com/tunastarlink/status/example",
+  "x_url": "https://x.com/i/status/example",
   "note": "Illustrative only — real runs live under art/<run_id>/meta.json; downloads as planethack_<run_id>.png"
 }
 

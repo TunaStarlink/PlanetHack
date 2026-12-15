@@ -168,7 +168,7 @@ def _create_main_tweet(
                 user_auth=True,
             )
             post_id = str(root.data["id"])
-            handle = settings.X_ACCOUNT_HANDLE.lstrip("@")
+            handle = settings.X_ACCOUNT_HANDLE.lstrip("@") or "i"  # x.com/i/status/<id> works without a handle
             return post_id, f"https://x.com/{handle}/status/{post_id}"
         except Exception as e:
             last_err = e

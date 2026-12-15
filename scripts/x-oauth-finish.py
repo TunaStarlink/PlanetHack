@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finish OAuth1 pin flow and write @tunastarlink tokens into backend/.env.local.
+"""Finish OAuth1 pin flow and write the authorized account's tokens into backend/.env.local.
 
 Usage (from repo root or backend):
   python scripts/x-oauth-finish.py 1234567
@@ -51,6 +51,9 @@ def main() -> int:
 
     # Write into .env.local — replace access token pair only; keep app keys
     text = ENV_LOCAL.read_text() if ENV_LOCAL.exists() else ""
+    old_handle = next((l.split("=", 1)[1].strip() for l in text.splitlines()
+                       if l.strip().startswith("X_ACCOUNT_HANDLE=")), "")
+    handle = f"@{username}" if username else old_handle
     lines = []
     skip_keys = {
         "X_ACCESS_TOKEN",
@@ -67,10 +70,10 @@ def main() -> int:
     while lines and lines[-1].strip() == "":
         lines.pop()
     lines.append("")
-    lines.append("# X user tokens — @tunastarlink (OAuth pin flow)")
+    lines.append(f"# X user tokens — {handle or 'the authorized account'} (OAuth pin flow)")
     lines.append(f"X_ACCESS_TOKEN={access_token}")
     lines.append(f"X_ACCESS_TOKEN_SECRET={access_secret}")
-    lines.append("X_ACCOUNT_HANDLE=@tunastarlink")
+    lines.append(f"X_ACCOUNT_HANDLE={handle}")
     # ensure app keys exist
     if not any(l.startswith("X_API_KEY=") for l in lines):
         lines.append(f"X_API_KEY={api_key}")

@@ -14,8 +14,11 @@ from config import settings
 from services.wire_quality import expand_handles
 from services.xai_client import client
 
+# The posting account comes from config (X_ACCOUNT_HANDLE), never from code.
+_HANDLE = settings.X_ACCOUNT_HANDLE or "the posting account"
+
 # Each run is a new picture in one world. Tron is part of the series.
-ART_DIRECTOR_SYSTEM = """You are the art director for Planet Hack (@tunastarlink).
+ART_DIRECTOR_SYSTEM = f"""You are the art director for Planet Hack ({_HANDLE}).
 Each plate is a new picture. Neon, Tron, retro hacker. Data travels from Starlink down to Earth, inside the world you are given.
 
 Write a SHOT of 2–4 sentences, about 40–80 words. Concrete camera, place, and motion. This shot is the picture. Wide 16:9. No people, no logos, no readable text. Do not write the word pink.
@@ -36,7 +39,7 @@ POST_MIN_CHARS = 160
 POST_TARGET_MAX = 480
 POST_HARD_MAX = 4000
 
-TUNA_POST_SYSTEM = """You write the X post for @tunastarlink (Tuna Starlink).
+TUNA_POST_SYSTEM = f"""You write the X post for {_HANDLE} (Tuna Starlink).
 Bio: I do stuff with AI and Data. Powered by Starlink.
 
 Three beats. Then stop. The link is added for you. Do not write a URL.

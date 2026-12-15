@@ -40,7 +40,7 @@ services:
       X_API_SECRET: ${X_API_SECRET:-}
       X_ACCESS_TOKEN: ${X_ACCESS_TOKEN:-}
       X_ACCESS_TOKEN_SECRET: ${X_ACCESS_TOKEN_SECRET:-}
-      X_ACCOUNT_HANDLE: ${X_ACCOUNT_HANDLE:-@tunastarlink}
+      X_ACCOUNT_HANDLE: ${X_ACCOUNT_HANDLE:-}
     volumes:
       - ./art:/art
     extra_hosts:

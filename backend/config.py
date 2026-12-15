@@ -71,12 +71,12 @@ class Settings(BaseSettings):
     LEMONADE_URL: str = "http://127.0.0.1:13305"
     LEMONADE_MODEL: str = "Qwen3-4B-GGUF"
 
-    # X OAuth 1.0a — @tunastarlink access tokens (post + media only by default)
+    # X OAuth 1.0a — the posting account's access tokens (post + media only by default)
     X_API_KEY: str = ""
     X_API_SECRET: str = ""
     X_ACCESS_TOKEN: str = ""
     X_ACCESS_TOKEN_SECRET: str = ""
-    X_ACCOUNT_HANDLE: str = "@tunastarlink"
+    X_ACCOUNT_HANDLE: str = ""  # the posting account, e.g. @handle: set it in .env.local
 
 
 settings = Settings()

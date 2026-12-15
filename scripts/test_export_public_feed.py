@@ -57,7 +57,7 @@ class ExportPublicFeedTest(unittest.TestCase):
                     "created_at": "2026-10-19T23:35:48+00:00",
                     "caption": "Newest caption",
                     "events": "- fallback headline",
-                    "x_url": "https://x.com/tunastarlink/status/1",
+                    "x_url": "https://x.com/example/status/1",
                     "art_brief": "PROMPT_SENTINEL_XYZZY",
                 },
             )
@@ -87,7 +87,7 @@ class ExportPublicFeedTest(unittest.TestCase):
             self.assertNotIn("/secret/art", blob)
             self.assertNotIn("art_prompt", blob)
             self.assertEqual([post["id"] for post in feed["posts"]], ["newer_run", "older_run"])
-            self.assertEqual(feed["posts"][0]["x_url"], "https://x.com/tunastarlink/status/1")
+            self.assertEqual(feed["posts"][0]["x_url"], "https://x.com/example/status/1")
             self.assertNotIn("x_url", feed["posts"][1])
             self.assertEqual(feed["posts"][0]["headline"], "fallback headline")
             self.assertEqual(feed["posts"][1]["headline"], "Older headline")
@@ -103,8 +103,8 @@ class ExportPublicFeedTest(unittest.TestCase):
         self.assertIsNone(export.x_url_of({"x_url": "http://example.com/a"}))
         self.assertIsNone(export.x_url_of({"x_url": "javascript:alert(1)"}))
         self.assertEqual(
-            export.x_url_of({"x_url": "https://x.com/tunastarlink/status/9"}),
-            "https://x.com/tunastarlink/status/9",
+            export.x_url_of({"x_url": "https://x.com/example/status/9"}),
+            "https://x.com/example/status/9",
         )
 
 
