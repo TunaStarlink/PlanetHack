@@ -6,7 +6,7 @@ One run a night on the Beelink takes both (`deploy/backup/backup-run.sh`), read-
 
 ## What a run takes
 
-### The studio (the Beelink, `~/tuna-starlink-app`)
+### The studio (the Beelink, `~/PlanetHack`)
 
 | What | Where it lives | Method | In the run |
 |---|---|---|---|
@@ -44,7 +44,7 @@ The first run is about 220 MB, almost all of it `studio/art/`, and a later one a
 `STATUS` holds the exit code and each missing row. Exit 0 means every row landed. Exit 6 means a row is missing and the rest are in the run. Exit 7 means the secrets are missing, which includes no recipient set, and 6 wins over 7. Exit 2 means `deploy/public/.env` has no `PUBLIC_SSH`, and exit 4 that another run holds the lock. The unit treats 6 and 7 as finished (`SuccessExitStatus=6 7`), and the alert comes from the pull, which reads `STATUS`. The Beelink keeps 14 daily and 8 weekly runs (`deploy/backup/backup_prune.py`), so a backup disk that is away for a while loses nothing.
 
 ```bash
-bash ~/tuna-starlink-app/deploy/backup/backup-run.sh      # one run now
+bash ~/PlanetHack/deploy/backup/backup-run.sh      # one run now
 systemctl --user list-timers planethack-backup.timer
 journalctl --user -u planethack-backup -n 30
 ```
@@ -98,21 +98,21 @@ On the Beelink linger is not enough: WSL stops the distro a few seconds after it
 On the Beelink:
 
 ```bash
-cp ~/tuna-starlink-app/deploy/backup/systemd/planethack-backup.{service,timer} ~/.config/systemd/user/
+cp ~/PlanetHack/deploy/backup/systemd/planethack-backup.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now planethack-backup.timer
-cd ~/tuna-starlink-app && powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w deploy/backup/wsl-keepalive.ps1)"   # the keep-alive task
+cd ~/PlanetHack && powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w deploy/backup/wsl-keepalive.ps1)"   # the keep-alive task
 ```
 
-On the home PC, with a clone of this repo at `~/tuna-starlink-app` and its SSH key in the Beelink's `authorized_keys`:
+On the home PC, with a clone of this repo at `~/PlanetHack` and its SSH key in the Beelink's `authorized_keys`:
 
 ```bash
 mkdir -p ~/.config/planethack-backup
 echo 'SRC_HOST=<user>@<beelink>' > ~/.config/planethack-backup/pull.env
-cp ~/tuna-starlink-app/deploy/backup/systemd/planethack-backup-pull* ~/.config/systemd/user/
+cp ~/PlanetHack/deploy/backup/systemd/planethack-backup-pull* ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now planethack-backup-pull.timer
-bash ~/tuna-starlink-app/deploy/backup/pull-runs.sh --test        # one test message
+bash ~/PlanetHack/deploy/backup/pull-runs.sh --test        # one test message
 systemctl --user start planethack-backup-pull.service             # the first pull now
 ```
 
@@ -123,7 +123,7 @@ Pick a run and check it first, on either box:
 ```bash
 RUN=/mnt/e/planethack-backup/runs/<stamp>          # or ~/planethack-backups/runs/<stamp> on the Beelink
 (cd $RUN && sha256sum -c --quiet MANIFEST.sha256)
-bash ~/tuna-starlink-app/deploy/backup/restore-drill.sh $RUN   # touches nothing live; writes $RUN/DRILL.txt
+bash ~/PlanetHack/deploy/backup/restore-drill.sh $RUN   # touches nothing live; writes $RUN/DRILL.txt
 ```
 
 The drill checks the manifest and `STATUS`. It unpacks `deploy.tar.gz` and `site-missing.tar.gz` into scratch and finds every file they should hold. It finds every file `art.files` names, reads every `meta.json`, every `art.png` of a plate that did not fail and the news state, checks out `repo.head` into scratch and applies `repo.patch` to it, unpacks `setup.tar.gz`, and reads the recipient of each `secrets/*.gpg`. The setup must hold the keep-alive task's XML, and that XML must name `wsl.exe`; runs from before 2026-12-13 have no XML and fail that line. A row the run's `STATUS` names missing fails it.
@@ -145,14 +145,14 @@ mkdir -p /tmp/setup && tar -xzf $RUN/studio/setup.tar.gz -C /tmp/setup
 cat /tmp/setup/state.tsv
 
 # the checkout at the backed-up HEAD, its uncommitted work and untracked files
-git clone https://github.com/TunaStarlink/PlanetHack.git ~/tuna-starlink-app
-cd ~/tuna-starlink-app
+git clone https://github.com/TunaStarlink/PlanetHack.git ~/PlanetHack
+cd ~/PlanetHack
 git checkout -b restored "$(cat $RUN/studio/repo.head)"
 git apply $RUN/studio/repo.patch
 tar -xzf $RUN/studio/untracked.tar.gz
 
 # the plates and the news state
-rsync -a $RUN/studio/art/ ~/tuna-starlink-app/art/
+rsync -a $RUN/studio/art/ ~/PlanetHack/art/
 
 # the setup
 cp /tmp/setup/deploy-public/.env deploy/public/.env
@@ -194,7 +194,7 @@ On the running droplet, copying them back and running `docker compose up -d cadd
 Push the build first, then the files it cannot make:
 
 ```bash
-bash ~/tuna-starlink-app/scripts/push-public.sh
+bash ~/PlanetHack/scripts/push-public.sh
 cat $RUN/site-missing.tar.gz | ssh $PUBLIC_SSH 'tar -xzf - -C /root/planethack/site'
 ssh $PUBLIC_SSH 'cd /root/planethack && docker compose up -d caddy'
 ```

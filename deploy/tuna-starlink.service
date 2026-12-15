@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/tuna-starlink-app/backend
-Environment=ART_STORAGE_PATH=%h/tuna-starlink-app/art
+WorkingDirectory=%h/PlanetHack/backend
+Environment=ART_STORAGE_PATH=%h/PlanetHack/art
 # Settings load from backend/.env.local; keys do not. Each key is sealed with
 # `systemd-creds --user encrypt` in ~/.config/credstore.encrypted/<NAME>.cred and
 # arrives decrypted, for this run only, in $CREDENTIALS_DIRECTORY (BrainShare #750).
@@ -18,12 +18,12 @@ LoadCredentialEncrypted=X_API_SECRET:%h/.config/credstore.encrypted/X_API_SECRET
 LoadCredentialEncrypted=X_BEARER_TOKEN:%h/.config/credstore.encrypted/X_BEARER_TOKEN.cred
 LoadCredentialEncrypted=X_CLIENT_ID:%h/.config/credstore.encrypted/X_CLIENT_ID.cred
 LoadCredentialEncrypted=X_CLIENT_SECRET:%h/.config/credstore.encrypted/X_CLIENT_SECRET.cred
-ExecStart=%h/tuna-starlink-app/backend/.venv/bin/uvicorn main:app --host 0.0.0.0 --port 8010
+ExecStart=%h/PlanetHack/backend/.venv/bin/uvicorn main:app --host 0.0.0.0 --port 8010
 Restart=always
 RestartSec=5
 # Don't kill on idle; keep art on disk
-StandardOutput=append:%h/tuna-starlink-app/uvicorn.log
-StandardError=append:%h/tuna-starlink-app/uvicorn.log
+StandardOutput=append:%h/PlanetHack/uvicorn.log
+StandardError=append:%h/PlanetHack/uvicorn.log
 
 [Install]
 WantedBy=default.target

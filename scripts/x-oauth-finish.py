@@ -82,7 +82,7 @@ def main() -> int:
 
     ENV_LOCAL.write_text("\n".join(lines) + "\n")
     print(f"Wrote tokens to {ENV_LOCAL}")
-    print("Restart backend: cd ~/tuna-starlink-app && make backend")
+    print("Restart backend: cd ~/PlanetHack && make backend")
     try:
         REQ.unlink()
     except OSError:

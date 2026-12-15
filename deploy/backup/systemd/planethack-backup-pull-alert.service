@@ -3,6 +3,6 @@ Description=Telegram when the Planet Hack backup pull fails (deploy/backup/pull-
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/tuna-starlink-app
+WorkingDirectory=%h/PlanetHack
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/bash %h/tuna-starlink-app/deploy/backup/pull-runs.sh --failed
+ExecStart=/usr/bin/bash %h/PlanetHack/deploy/backup/pull-runs.sh --failed

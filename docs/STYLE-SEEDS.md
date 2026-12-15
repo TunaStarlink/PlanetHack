@@ -105,7 +105,7 @@ Share the whole `styles.yaml` if you’re publishing a themed pack (e.g. “thre
 ## Test a new seed locally
 
 ```bash
-cd ~/tuna-starlink-app
+cd ~/PlanetHack
 # dry run first (no credits)
 DRY_RUN=1 ART_STORAGE_PATH=./art python worker/run_once.py --style my-style-id
 

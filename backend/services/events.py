@@ -869,7 +869,7 @@ async def ingest_feeds(*, force: bool = False) -> dict[str, Any]:
     async with httpx.AsyncClient(
         timeout=10.0,
         follow_redirects=True,
-        headers={"User-Agent": "tuna-starlink-app/0.3 (PlanetHack lean-wire)"},
+        headers={"User-Agent": "PlanetHack/0.3 (PlanetHack lean-wire)"},
     ) as http:
         for source, url, default_lane in _RSS_FEEDS:
             try:

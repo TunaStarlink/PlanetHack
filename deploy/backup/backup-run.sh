@@ -33,7 +33,7 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-TSA=${TSA:-$HOME/tuna-starlink-app}                       # the checkout whose public/ build is pushed
+TSA=${TSA:-$HOME/PlanetHack}                       # the checkout whose public/ build is pushed
 ENV_FILE=${ENV_FILE:-$TSA/deploy/public/.env}
 STAGE=${STAGE:-$HOME/planethack-backups}
 PH_DIR=/root/planethack
@@ -75,7 +75,7 @@ if ph true 2>/dev/null; then
     tar -tzf "$RUN/deploy.tar.gz" | grep -v '/$' > "$RUN/deploy.files"
     log "   deploy: $(paste -sd' ' "$RUN/deploy.files")"
     # the droplet's two deploy files against this repo's deploy/public/ at HEAD
-    { echo "# $PH_DIR against tuna-starlink-app $(git -C "$REPO" rev-parse HEAD) deploy/public/: same or differs"
+    { echo "# $PH_DIR against PlanetHack $(git -C "$REPO" rev-parse HEAD) deploy/public/: same or differs"
       for f in docker-compose.yml Caddyfile; do
         a=$(tar -xzOf "$RUN/deploy.tar.gz" "$f" | sha256sum | cut -d' ' -f1)
         b=$(git -C "$REPO" show "HEAD:deploy/public/$f" 2>/dev/null | sha256sum | cut -d' ' -f1)

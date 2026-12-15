@@ -43,7 +43,7 @@ Share new styles: [`docs/STYLE-SEEDS.md`](docs/STYLE-SEEDS.md).
 ## Quick start
 
 ```bash
-cd ~/tuna-starlink-app
+cd ~/PlanetHack
 cp backend/.env.example backend/.env.local
 # fill keys — see .env section below
 
@@ -56,7 +56,7 @@ make frontend    # http://127.0.0.1:5174  (proxies /api → :8010)
 On Beelink WSL (recommended):
 
 ```bash
-cd ~/tuna-starlink-app
+cd ~/PlanetHack
 make install-backend
 # optional UI: cd frontend && npm install && npm run build && cp -r dist/* ../backend/static/
 bash scripts/install-persist.sh

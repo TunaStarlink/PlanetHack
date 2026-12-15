@@ -50,7 +50,7 @@ dry-run:
 	  DRY_RUN=1 ART_STORAGE_PATH=../art python ../worker/run_once.py
 
 build:
-	docker build -t tuna-starlink-app:latest .
+	docker build -t planethack:latest .
 
 compose-up:
 	docker compose up --build

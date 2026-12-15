@@ -5,7 +5,7 @@ OnFailure=planethack-backup-pull-alert.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/tuna-starlink-app
+WorkingDirectory=%h/PlanetHack
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/bash %h/tuna-starlink-app/deploy/backup/pull-runs.sh
+ExecStart=/usr/bin/bash %h/PlanetHack/deploy/backup/pull-runs.sh
 TimeoutStartSec=20min

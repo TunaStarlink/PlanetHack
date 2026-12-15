@@ -4,7 +4,7 @@
 # every 5 minutes that it still runs.
 #
 # Run it from WSL (no admin needed; it registers a task for the Windows user that runs it):
-#   cd ~/tuna-starlink-app && powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w deploy/backup/wsl-keepalive.ps1)"
+#   cd ~/PlanetHack && powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w deploy/backup/wsl-keepalive.ps1)"
 # (-File, not -Command -: PowerShell reads stdin line by line and breaks the if/else blocks)
 # If the task is already registered with this action it is left as it is, and it is started if it is not running.
 $ErrorActionPreference = 'Stop'

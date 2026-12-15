@@ -4,9 +4,9 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/tuna-starlink-app
+WorkingDirectory=%h/PlanetHack
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/bash %h/tuna-starlink-app/deploy/backup/backup-run.sh
+ExecStart=/usr/bin/bash %h/PlanetHack/deploy/backup/backup-run.sh
 # 6 and 7 are a run that landed with a row or the secrets missing: the pull reads STATUS and alerts on it
 SuccessExitStatus=6 7
 TimeoutStartSec=20min

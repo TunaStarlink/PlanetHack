@@ -40,7 +40,7 @@ def read_sealed(name: str) -> str:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env.local", extra="ignore")
 
-    APP_NAME: str = "tuna-starlink-app"
+    APP_NAME: str = "PlanetHack"
 
     # Local art gallery (Beelink bind-mount or ./art in dev)
     ART_STORAGE_PATH: str = "./art"

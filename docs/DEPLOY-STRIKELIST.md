@@ -6,7 +6,7 @@
 
 ## A. Local laptop / gaming PC WSL
 
-- [x] Repo at `~/tuna-starlink-app`
+- [x] Repo at `~/PlanetHack`
 - [ ] `make dry-run` succeeds
 - [ ] `make backend` + `make frontend` — Studio UI loads
 - [ ] One **real** generation (`DRY_RUN=false` + `XAI_API_KEY`) produces a PNG worth looking at

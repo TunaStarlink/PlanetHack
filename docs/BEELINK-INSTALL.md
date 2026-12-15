@@ -23,18 +23,18 @@ Any of:
 
 - `git clone` / pull from your remote  
 - USB / network share from the gaming PC  
-- `scp -r tuna-starlink-app/` over Tailscale  
+- `scp -r PlanetHack/` over Tailscale  
 
 Suggested path:
 
 ```text
-C:\Users\tunas\tuna-starlink-app
+C:\Users\tunas\PlanetHack
 ```
 
 or WSL:
 
 ```text
-~/tuna-starlink-app
+~/PlanetHack
 ```
 
 ---
@@ -87,7 +87,7 @@ Install [Docker Desktop for Windows](https://www.docker.com/products/docker-desk
 From the repo root:
 
 ```powershell
-cd C:\Users\tunas\tuna-starlink-app
+cd C:\Users\tunas\PlanetHack
 docker compose up --build -d
 ```
 
@@ -113,9 +113,9 @@ docker compose down
 Needs Python 3.12 + Node 20 if you rebuild the frontend.
 
 ```powershell
-cd C:\Users\tunas\tuna-starlink-app
+cd C:\Users\tunas\PlanetHack
 # or in WSL:
-cd ~/tuna-starlink-app
+cd ~/PlanetHack
 make install-backend
 # production-ish: build frontend once, serve from backend/static
 cd frontend && npm install && npm run build
@@ -138,7 +138,7 @@ Unit file in repo: [`deploy/tuna-starlink.service`](../deploy/tuna-starlink.serv
 Installer: [`scripts/install-persist.sh`](../scripts/install-persist.sh)
 
 ```bash
-cd ~/tuna-starlink-app
+cd ~/PlanetHack
 # backend/.env.local filled; venv installed (make install-backend)
 # frontend built into backend/static if you want UI without Vite
 bash scripts/install-persist.sh
@@ -150,12 +150,12 @@ What it does:
 - `systemctl --user enable --now tuna-starlink`
 - Enables **linger** so the service keeps running after logout
 - Restarts on crash (`Restart=always`)
-- Logs to `~/tuna-starlink-app/uvicorn.log` (+ journal)
+- Logs to `~/PlanetHack/uvicorn.log` (+ journal)
 
 | Action | Command |
 |---|---|
 | Status | `systemctl --user status tuna-starlink` |
-| Logs | `journalctl --user -u tuna-starlink -f` or `tail -f ~/tuna-starlink-app/uvicorn.log` |
+| Logs | `journalctl --user -u tuna-starlink -f` or `tail -f ~/PlanetHack/uvicorn.log` |
 | Restart | `systemctl --user restart tuna-starlink` |
 | Stop | `systemctl --user stop tuna-starlink` |
 | Disable | `systemctl --user disable --now tuna-starlink` |
