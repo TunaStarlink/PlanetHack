@@ -1,0 +1,16 @@
+[Unit]
+Description=PlanetHack public television (local)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/PlanetHack-public
+Environment=SITE_ROOT=%h/PlanetHack-public
+Environment=SITE_HOST=127.0.0.1
+Environment=SITE_PORT=8015
+ExecStart=/usr/bin/python3 %h/PlanetHack-public/serve-public-dev.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -4,6 +4,14 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy
+        type: choice
+        options:
+          - development
+          - production
+        default: development
 
 concurrency:
   group: public-site-${{ github.ref }}
@@ -41,10 +49,32 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  deploy-development:
+    name: Deploy development
+    needs: build
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'development')
+    runs-on: [self-hosted, linux, starlinkai]
+    timeout-minutes: 15
+    environment: development
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-dist
+          path: public/dist
+
+      - name: Publish to the local television
+        run: bash scripts/ci-deploy-dev.sh
+
   deploy-production:
     name: Deploy production
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'production')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production

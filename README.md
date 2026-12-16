@@ -93,6 +93,8 @@ make install-public    # pnpm install
 make public            # http://127.0.0.1:5175
 ```
 
+A push to `dev` publishes the built page on this machine at http://127.0.0.1:8015/ (`planethack-public.service`). A push to `main` publishes that same build to the droplet. `make public` stays the Vite preview on port 5175.
+
 A live box is refreshed with `scripts/sync-public-site.sh`. It reads `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`), which is not committed. `ui` copies the built page. `plate` copies one plate's feed and image. It does not change Caddy or compose. A push to `main` does the same `ui` copy from GitHub Actions ([`docs/DEPLOY-ACTIONS.md`](docs/DEPLOY-ACTIONS.md)). That workflow also leaves Caddy and compose alone.
 
 The droplet is backed up every night by `deploy/backup/backup-run.sh` on the Beelink, pulled to the USB backup disk: [`docs/BACKUP.md`](docs/BACKUP.md).
