@@ -197,6 +197,14 @@ async def _job() -> None:
             )
             return
         run_id = str(meta.get("run_id") or "")
+        if settings.GROKBOT_NEWS_ENABLED:
+            # Approval hold: the finished plate waits in the Studio. Steven presses Post.
+            log.info(
+                "grokbot news hold — not posting run=%s hour=%s",
+                run_id,
+                hour,
+            )
+            return
         try:
             pub = await asyncio.to_thread(x_publish.publish_run, run_id, False)
             log.info(

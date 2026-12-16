@@ -1,10 +1,11 @@
-"""X publish: one post with the plate image and its caption, then one reply with the link.
+"""X publish: one post with the plate image and its caption, then one reply.
 
-X rules for the posting account (Steven, BrainShare #750): the post carries no link; the plate
-link is the only thing in one reply to that post. One attempt per call: a refusal (403,
-429, anything) stops the run and is raised, never retried with reworded text. A run
-that already has a post is never posted again. Posts with OAuth 2.0
-(services/x_auth.py).
+X rules for the posting account (Steven, BrainShare #750): the post carries no link.
+The reply carries the plate link and nothing else, unless GROKBOT_NEWS_ENABLED is on.
+Then the reply is "Check the plate on my space television: " plus the plate link.
+One attempt per call: a refusal (403, 429, anything) stops the run and is raised,
+never retried with reworded text. A run that already has a post is never posted again.
+Posts with OAuth 2.0 (services/x_auth.py).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from services import art_store
 log = logging.getLogger("tuna-starlink.x_publish")
 _TWEET_MAX = 4000
 _PLATE_ORIGIN = "https://planethack.space"
+_PLATE_REPLY_PREFIX = "Check the plate on my space television: "
 _RUN_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 API = "https://api.x.com/2"
 
@@ -78,8 +80,13 @@ def build_main_post(meta: dict[str, Any] | None = None) -> str:
 
 
 def build_link_reply(run_id: str | None) -> str | None:
-    """The reply under the post: the plate's page link and nothing else."""
-    return plate_url_for(run_id)
+    """The reply under the post. Flag off: the plate link alone. Flag on: the studio line plus the link."""
+    link = plate_url_for(run_id)
+    if not link:
+        return None
+    if settings.GROKBOT_NEWS_ENABLED:
+        return f"{_PLATE_REPLY_PREFIX}{link}"
+    return link
 
 
 def _x_error(what: str, resp: requests.Response) -> RuntimeError:
@@ -326,6 +333,11 @@ def preview_post(run_id: str) -> dict[str, Any]:
         "events_source": meta.get("events_source"),
         "limits": {
             "chars_per_tweet": _TWEET_MAX,
-            "note": "Post: caption on the image, no link, no hashtags. Reply: the plate link only.",
+            "note": (
+                "Post: caption on the image, no link, no hashtags. Reply: "
+                "Check the plate on my space television, then the plate link."
+                if settings.GROKBOT_NEWS_ENABLED
+                else "Post: caption on the image, no link, no hashtags. Reply: the plate link only."
+            ),
         },
     }

@@ -70,6 +70,7 @@ async def health():
     }
 
     from services import events as events_svc
+    from services import grokbot_news
     from services import scheduler as sched_svc
 
     services["news"] = {
@@ -86,7 +87,7 @@ async def health():
         "peak_end_hour": settings.SCHEDULE_PEAK_END_HOUR,
         "max_runs_per_day": settings.SCHEDULE_MAX_RUNS_PER_DAY,
         "day": sched_svc.schedule_day_stats(),
-        "auto_publish": settings.AUTO_PUBLISH,
+        "auto_publish": grokbot_news.auto_publish_active(),
     }
 
     overall = services["disk"]["ok"] and services["xai"]["ok"]

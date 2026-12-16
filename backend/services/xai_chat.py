@@ -80,7 +80,36 @@ Rules:
 """
 
 
-async def craft_art_brief(events: str, style: dict) -> str:
+def _with_grokbot_notes(user: str, art_direction: str = "", caption: str = "") -> str:
+    """Pass the routine's picture notes and the whole caption into the art director.
+
+    Empty notes leave the prompt unchanged. The data-art framing stays in art_direction;
+    this does not add it to a caption.
+    """
+    direction = (art_direction or "").strip()
+    post = (caption or "").strip()
+    if not direction and not post:
+        return user
+    closing = (
+        "Write a different picture in this world. "
+        "The story is data moving from Starlink toward Earth.\n"
+    )
+    block = ""
+    if post:
+        block += f"CAPTION (shape the picture from this whole post):\n{post}\n\n"
+    if direction:
+        block += f"ART DIRECTION (notes for this picture):\n{direction}\n\n"
+    if user.endswith(closing):
+        return user[: -len(closing)] + block + closing
+    return user + "\n" + block
+
+
+async def craft_art_brief(
+    events: str,
+    style: dict,
+    art_direction: str = "",
+    caption: str = "",
+) -> str:
     from services import styles as styles_svc
 
     sid = str(style.get("id") or "")
@@ -106,6 +135,7 @@ Story (this is the only one to use):
 
 Write a different picture in this world. The story is data moving from Starlink toward Earth.
 """
+    user = _with_grokbot_notes(user, art_direction, caption)
 
     model = (settings.XAI_ART_MODEL or settings.XAI_CHAT_MODEL).strip()
     if settings.EDGE_TEXT == "lemonade":

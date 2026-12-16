@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from config import settings
 from services import x_publish
 
 router = APIRouter(prefix="/publish")
@@ -18,7 +19,11 @@ async def publish_status():
         "handle": __import__("config", fromlist=["settings"]).settings.X_ACCOUNT_HANDLE,
         "flow": {
             "main": "image + Tuna Starlink caption (longer form, no link, no hashtags)",
-            "reply_1": "the plate link, alone",
+            "reply_1": (
+                "Check the plate on my space television: plus the plate link"
+                if settings.GROKBOT_NEWS_ENABLED
+                else "the plate link, alone"
+            ),
         },
     }
 

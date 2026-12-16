@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from config import settings
-from services import art_store, events as events_svc, styles, xai_chat, xai_imagine
+from services import art_store, events as events_svc, grokbot_news, styles, xai_chat, xai_imagine
 
 log = logging.getLogger("tuna-starlink.pipeline")
 
@@ -34,7 +34,7 @@ def pipeline_status() -> dict[str, Any]:
         "schedule_peak_end_hour": settings.SCHEDULE_PEAK_END_HOUR,
         "schedule_max_runs_per_day": settings.SCHEDULE_MAX_RUNS_PER_DAY,
         "schedule_day": sched_svc.schedule_day_stats(),
-        "auto_publish": settings.AUTO_PUBLISH,
+        "auto_publish": grokbot_news.auto_publish_active(),
         "default_style": settings.DEFAULT_STYLE,
         "edge_text": settings.EDGE_TEXT,
         "x_account": settings.X_ACCOUNT_HANDLE,
@@ -191,13 +191,62 @@ async def run_generate(
         meta["events"] = events
         meta["events_source"] = events_source
         meta["events_tap"] = events_tap
+
+        grokbot_caption: str | None = None
+        art_direction = ""
+        pass_notes = False
+        if settings.GROKBOT_NEWS_ENABLED:
+            meta["phase"] = "grokbot_news"
+            meta["updated_at"] = datetime.now(timezone.utc).isoformat()
+            art_store.save_run(meta)
+            _publish_current(meta)
+            outcome = await grokbot_news.resolve(meta, style)
+            if outcome.status != "off":
+                meta["grokbot_news"] = outcome.status
+            if outcome.detail:
+                meta["grokbot_news_detail"] = outcome.detail
+            if outcome.status == "rejected":
+                meta["reject_reason"] = outcome.reject_reason
+                meta["status"] = "skipped"
+                meta["phase"] = "done"
+                ended = datetime.now(timezone.utc)
+                meta["latency_ms"] = int((ended - started).total_seconds() * 1000)
+                meta["updated_at"] = ended.isoformat()
+                art_store.save_run(meta)
+                _publish_current(meta)
+                _push_history(meta)
+                return meta
+            if outcome.status == "ready":
+                events = grokbot_news.apply_chosen_story(meta, outcome.chosen_story, events)
+                grokbot_caption = outcome.caption
+                art_direction = outcome.art_direction
+                meta["art_direction"] = art_direction
+                meta["caption"] = grokbot_caption
+                if outcome.sources:
+                    meta["grokbot_sources"] = outcome.sources
+                pass_notes = True
+            elif outcome.status in ("timeout", "fallback"):
+                grokbot_caption = grokbot_news.wire_headline_caption(events)
+                meta["caption"] = grokbot_caption
+                meta["grokbot_fallback"] = True
+
         meta["phase"] = "art_director"
         meta["updated_at"] = datetime.now(timezone.utc).isoformat()
         art_store.save_run(meta)
         _publish_current(meta)
 
-        # 2) Classic art director brief (the path that made cooler images)
-        art_brief = await xai_chat.craft_art_brief(events, style)
+        # 2) Classic art director brief (the path that made cooler images).
+        # A ready routine caption and its art_direction shape the picture.
+        # The caption itself is not rewritten here.
+        if pass_notes:
+            art_brief = await xai_chat.craft_art_brief(
+                events,
+                style,
+                art_direction=art_direction,
+                caption=grokbot_caption or "",
+            )
+        else:
+            art_brief = await xai_chat.craft_art_brief(events, style)
         meta["art_brief"] = art_brief
         meta["phase"] = "compose"
         meta["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -223,9 +272,14 @@ async def run_generate(
         art_store.save_run(meta, image_bytes=image_bytes)
         _publish_current(meta)
 
-        # 4) Ledger facts (source-only) + Tuna Starlink X body (voice, facts from wire)
+        # 4) Ledger facts (source-only). The X body is the routine caption when one
+        # arrived or the wire headline on fallback. Otherwise craft_tuna_post, which
+        # still runs finish_robot_post and the 480-character cap.
         stream_slug = await xai_chat.craft_stream_slug(events)
-        caption = await xai_chat.craft_tuna_post(events, style, art_brief)
+        if grokbot_caption is None:
+            caption = await xai_chat.craft_tuna_post(events, style, art_brief)
+        else:
+            caption = grokbot_caption
         meta["stream_slug"] = stream_slug
         meta["caption"] = caption
         meta["post_chars"] = len(caption or "")
@@ -237,16 +291,17 @@ async def run_generate(
         art_store.save_run(meta)
         _publish_current(meta)
 
-        # Retire wire story for this complete run (X + RSS; durable ledger).
-        # get_events already marks on tap; this re-asserts after success and
-        # covers any path that skipped mid-tap persistence.
+        # Retire the story this run kept. Flag off, get_events already marked it
+        # and this re-asserts. Flag on, the mark waits until here and follows the
+        # routine's story when that story replaced the app's pick. A rejected run
+        # returns before this, so those candidates stay unused.
         if not settings.DRY_RUN:
             try:
                 events_svc.mark_run_stories_used(meta, posted=False)
             except Exception:
                 log.warning("mark_run_stories_used failed run=%s", run_id, exc_info=True)
 
-        if settings.AUTO_PUBLISH and not settings.DRY_RUN:
+        if grokbot_news.auto_publish_active() and not settings.DRY_RUN:
             meta["phase"] = "publish"
             meta["updated_at"] = datetime.now(timezone.utc).isoformat()
             art_store.save_run(meta)

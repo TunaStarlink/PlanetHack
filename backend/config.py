@@ -77,7 +77,19 @@ class Settings(BaseSettings):
     SCHEDULE_ENABLED: bool = False
 
     # After a successful generate (manual), post to X automatically when true.
+    # Ignored while GROKBOT_NEWS_ENABLED is on: the plate waits for a manual Post.
     AUTO_PUBLISH: bool = False
+
+    # Grok Bot routine writes the caption and may pick a different story.
+    # Off: craft_tuna_post / finish_robot_post, unchanged.
+    GROKBOT_NEWS_ENABLED: bool = False
+    GROKBOT_NEWS_WEBHOOK_URL: str = ""
+    # Sender key. Sent as Authorization: Bearer <key> unless GROKBOT_NEWS_WEBHOOK_HEADER
+    # names a different header. Never logged.
+    GROKBOT_NEWS_WEBHOOK_KEY: str = ""
+    GROKBOT_NEWS_WEBHOOK_HEADER: str = "Authorization"
+    GROKBOT_NEWS_POLL_SECONDS: int = 15
+    GROKBOT_NEWS_TIMEOUT_SECONDS: int = 600
 
     # Default art style key from prompts/styles.yaml (Planet Hack series)
     DEFAULT_STYLE: str = "data-tunnel"
