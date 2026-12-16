@@ -1,0 +1,25 @@
+{
+  "id": "20261216-1030-starship-flight-16",
+  "headline": "The FAA licensed Starship Flight 16, including both catch attempts, for as soon as Sunday.",
+  "caption": "The FAA published SpaceX's updated Starship launch and reentry license on Dec 15, clearing Flight 16 for as soon as Sunday, Dec 20. The license allows a catch attempt for the Super Heavy booster and a catch attempt for the Starship upper stage at Starbase. The window opens at 3 p.m. Central, with backup days Dec 21 and 22.",
+  "art_direction": "Starship at the Starbase tower.",
+  "plate_type": "data-space",
+  "sources": [
+    {
+      "title": "FAA license record",
+      "url": "https://x.com/SpaceNotices/status/2132907382389063941",
+      "source": "SpaceNotices"
+    },
+    {
+      "title": "Starship Flight 16",
+      "url": "https://www.spacex.com/launches/starship-flight-16",
+      "source": "SpaceX"
+    },
+    {
+      "title": "Both catch attempts",
+      "url": "https://x.com/SawyerMerritt/status/2132911189160259944",
+      "source": "Sawyer Merritt"
+    }
+  ],
+  "written_at": "2026-12-16T15:30:00Z"
+}

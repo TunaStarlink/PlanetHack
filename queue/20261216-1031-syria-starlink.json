@@ -1,0 +1,20 @@
+{
+  "id": "20261216-1031-syria-starlink",
+  "headline": "Syria licensed Starlink for four years, starting with businesses.",
+  "caption": "Syria's telecom regulator signed a four-year Starlink license on Dec 15, SANA and Reuters reported. The first phase covers companies, institutions, and registered professionals. Home service for individuals is to be studied a year later, and no commercial start date is set.",
+  "art_direction": "A Starlink dish over a city at night.",
+  "plate_type": "planet-core",
+  "sources": [
+    {
+      "title": "Syria grants SpaceX a licence to provide Starlink",
+      "url": "https://www.reuters.com/technology/syria-grants-musks-spacex-licence-provide-starlink-internet-services-state-media-2026-12-15/",
+      "source": "Reuters"
+    },
+    {
+      "title": "Syria licenses SpaceX to provide Starlink",
+      "url": "https://sana.sy/en/syria/2368649/",
+      "source": "SANA"
+    }
+  ],
+  "written_at": "2026-12-16T15:31:00Z"
+}
