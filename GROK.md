@@ -23,12 +23,16 @@ Primary: **the Beelink** on Starlink. See `docs/BEELINK-INSTALL.md`.
 | `docs/STYLE-SEEDS.md` | How to share a style |
 | `art/<run_id>/` | PNG + meta (`planethack_<id>.png` downloads) |
 
-## Dev
+## By hand
 
 ```bash
 make dry-run          # no API spend
-make backend          # :8010
-make frontend         # :5174
+make backend          # http://127.0.0.1:8010, dies with the shell
+make frontend         # http://127.0.0.1:5174
 ```
+
+## Deploy
+
+A push to `local` publishes the Studio and restarts `tuna-starlink.service`. A push to `main` publishes the public page to the droplet. See `docs/DEPLOY-ACTIONS.md`.
 
 Real image: `XAI_API_KEY` + `DRY_RUN=false` in `backend/.env.local`.

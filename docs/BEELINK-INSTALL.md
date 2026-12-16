@@ -157,7 +157,7 @@ What it does:
 
 **UI:** http://127.0.0.1:8010  
 
-**After `git pull`:** rebuild frontend if UI changed, then `systemctl --user restart tuna-starlink`.
+A push to `local` builds the Studio UI, copies it into this checkout, and restarts `tuna-starlink`. See [`DEPLOY-ACTIONS.md`](DEPLOY-ACTIONS.md).
 
 ### Docker: restart policy
 
