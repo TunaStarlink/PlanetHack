@@ -845,15 +845,19 @@ def build_imagine_prompt(
     style: dict[str, Any],
     source_text: str = "",
 ) -> str:
-    """The world's short seed, this run's shot, and one end line.
+    """The chosen skin's mapping, one object line, and a short end line.
 
-    A skin, a vehicle manual, or a clear-plate essay does not replace the shot.
+    The art-director shot does not join this prompt. Stacking it on the core
+    seed made every plate the same shredded Tron picture and hid the skins.
     """
+    del art_brief  # stored on the run; it is not the picture
     style_id = str(style.get("id") or "")
-    seed = core_prompt_seed(style_id) or str(style.get("prompt_seed") or "").strip()
-    shot = _tame_blown_pink(_extract_shot_paragraph(art_brief))
-    # The seed already says the world. A shot that only repeats the seed adds nothing.
-    if shot and seed and shot.strip() == seed.strip():
-        shot = ""
-    parts = [seed, shot, named_object_line(style, source_text), _END_LINE]
+    version = str(style.get("version") or "core")
+    seed = str(style.get("prompt_seed") or "").strip() or core_prompt_seed(style_id)
+    parts = [seed, named_object_line(style, source_text)]
+    if version == "clear":
+        parts.append(_VFX_LOCK)
+    elif version == "iridescent" and "thin-film" not in seed.lower():
+        parts.append(_IRIDESCENT_LOCK)
+    parts.append(_END_LINE)
     return "\n\n".join(part for part in parts if part)

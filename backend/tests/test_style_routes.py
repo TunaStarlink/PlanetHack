@@ -102,9 +102,10 @@ class StoryRoutes(unittest.TestCase):
             got,
             story,
         ).lower()
-        self.assertIn("a neon craft flies past earth", prompt)
+        self.assertNotIn("a neon craft flies past earth", prompt)
         self.assertIn("starship is in this picture", prompt)
-        self.assertIn("tron", prompt)
+        self.assertIn("deep space", prompt)
+        self.assertIn("nebula shelf", prompt)
         self.assertFalse(prompt.startswith("the hero is spacex starship"))
         self.assertNotIn("body flaps", prompt)
         self.assertNotIn("octaweb", prompt)
@@ -114,8 +115,9 @@ class StoryRoutes(unittest.TestCase):
         got = style_for_story(story, random.Random(1))
         self.assertEqual(got["vehicle"], "falcon")
         prompt = build_imagine_prompt("SHOT: A neon rocket climbs past Earth.\n", got, story).lower()
-        self.assertIn("a neon rocket climbs past earth", prompt)
+        self.assertNotIn("a neon rocket climbs past earth", prompt)
         self.assertIn("a falcon 9 is in this picture", prompt)
+        self.assertIn("cinematic cgi", prompt)
         self.assertFalse(prompt.startswith("the hero is a real spacex falcon 9"))
         self.assertNotIn("octaweb", prompt)
         self.assertNotIn("nine merlin", prompt)
@@ -127,8 +129,9 @@ class StoryRoutes(unittest.TestCase):
         self.assertEqual(got["id"], "data-space")
         self.assertEqual(got["vehicle"], "starlink")
         prompt = build_imagine_prompt("SHOT: Objects over the night side of Earth.\n", got, story).lower()
-        self.assertIn("objects over the night side of earth", prompt)
+        self.assertNotIn("objects over the night side of earth", prompt)
         self.assertIn("a starlink satellite is in this picture", prompt)
+        self.assertIn("cinematic cgi", prompt)
         self.assertNotIn("not a user dish", prompt)
         self.assertNotIn("falcon 9 first stage", prompt)
 
@@ -146,8 +149,10 @@ class StoryRoutes(unittest.TestCase):
         self.assertEqual(fifth["version"], "core")
         prompt = build_imagine_prompt("SHOT: A ribbed metal tunnel.\n", second)
         core_prompt = build_imagine_prompt("SHOT: A ribbed metal tunnel.\n", first)
-        self.assertEqual(prompt, core_prompt)
-        self.assertIn("ribbed metal tunnel", prompt.lower())
+        self.assertNotEqual(prompt, core_prompt)
+        self.assertIn("luminous pixel columns", prompt.lower())
+        self.assertIn("metal-glass", core_prompt.lower())
+        self.assertNotIn("ribbed metal tunnel", prompt.lower())
 
     def test_one_core_cannot_fill_the_wire(self) -> None:
         from services.events import _take_balanced
@@ -191,13 +196,13 @@ class StoryRoutes(unittest.TestCase):
                 got,
                 "A headline that must not replace the clear plate.",
             )
-            self.assertIn("void black neon-night acid-green poster", prompt)
-            self.assertNotIn("finished VFX still", prompt)
-            self.assertNotIn("Photoreal materials", prompt)
+            self.assertNotIn("void black neon-night acid-green poster", prompt)
+            self.assertIn("finished VFX still", prompt)
+            self.assertIn("Photoreal materials", prompt)
         neon = styles.get_style("data-tunnel", version="core")
         neon_prompt = build_imagine_prompt("SHOT: A ribbed metal tunnel of cyan light.\n", neon)
-        self.assertIn("ribbed metal tunnel", neon_prompt.lower())
-        self.assertIn("tron", neon_prompt.lower())
+        self.assertNotIn("ribbed metal tunnel", neon_prompt.lower())
+        self.assertIn("metal-glass", neon_prompt.lower())
         self.assertNotIn("finished VFX still", neon_prompt)
 
     def test_tesla_shapes_use_the_clear_plates(self) -> None:
@@ -212,8 +217,9 @@ class StoryRoutes(unittest.TestCase):
         self.assertNotIn("vehicle", first)
         prompt = build_imagine_prompt("SHOT: A neon cathedral of ribs.\n", first, truck).lower()
         self.assertIn("a cybertruck is in this picture", prompt)
-        self.assertIn("neon cathedral of ribs", prompt)
-        self.assertNotIn("finished vfx still", prompt)
+        self.assertNotIn("neon cathedral of ribs", prompt)
+        self.assertIn("finished vfx still", prompt)
+        self.assertIn("photoreal glass signal hall", prompt)
         self.assertNotIn("stainless polygonal", prompt)
         second = style_for_story(truck, recent=[{"id": "tesla-shape", "version": "signal-cathedral"}])
         self.assertEqual(second["id"], "data-space")
@@ -230,16 +236,19 @@ class StoryRoutes(unittest.TestCase):
         cab_prompt = build_imagine_prompt("SHOT: ignore.\n", cab).lower()
         self.assertIn("a cybercab is in this picture", cab_prompt)
         self.assertNotIn("no steering wheel", cab_prompt)
-        self.assertIn("ignore", cab_prompt)
+        self.assertNotIn("ignore", cab_prompt)
+        self.assertIn("finished vfx still", cab_prompt)
         robot = style_for_story("Tesla Optimus robots start factory shifts.", recent=[])
         self.assertEqual(robot["shape"], "robot")
         robot_prompt = build_imagine_prompt("SHOT: ignore.\n", robot).lower()
         self.assertIn("an optimus robot is in this picture", robot_prompt)
         self.assertNotIn("carries a crate", robot_prompt)
+        self.assertIn("finished vfx still", robot_prompt)
         cabin = style_for_story("Tesla FSD v15 starts rolling out to early testers.", recent=[])
         self.assertEqual(cabin["shape"], "cabin")
         cabin_prompt = build_imagine_prompt("SHOT: ignore.\n", cabin).lower()
         self.assertIn("in-car view", cabin_prompt)
+        self.assertIn("finished vfx still", cabin_prompt)
         review = "Tesla Model Y L review: Family SUV’s tech dazzles but it lacks some soul"
         self.assertEqual(shape_kind(review), "car")
         self.assertEqual(core_for_story(review), "tesla-shape")
@@ -248,9 +257,9 @@ class StoryRoutes(unittest.TestCase):
         self.assertEqual(y["version"], "clear")
         y_prompt = build_imagine_prompt("SHOT: An empty hall.\n", y, review).lower()
         self.assertIn("model y l", y_prompt)
-        self.assertIn("an empty hall", y_prompt)
+        self.assertNotIn("an empty hall", y_prompt)
         self.assertNotIn("no grille", y_prompt)
-        self.assertNotIn("finished vfx still", y_prompt)
+        self.assertIn("finished vfx still", y_prompt)
         robotaxi = "Tesla Robotaxi Valuation Needs $78B in Free Cash Flow - shattered.io"
         self.assertEqual(shape_kind(robotaxi), "cybercab")
         self.assertEqual(core_for_story(robotaxi), "tesla-shape")
@@ -286,8 +295,8 @@ class StoryRoutes(unittest.TestCase):
             got,
             story,
         ).lower()
-        self.assertIn("a server building floats over earth", prompt)
-        self.assertIn("orbital computer", prompt)
+        self.assertNotIn("a server building floats over earth", prompt)
+        self.assertIn("starlink satellites as a data center", prompt)
         self.assertFalse(prompt.startswith("the hero is starlink"))
         self.assertNotIn("not a server building", prompt)
         self.assertNotIn("falcon 9 first stage", prompt)
@@ -301,10 +310,10 @@ class StoryRoutes(unittest.TestCase):
         )
         got = styles.get_style("signal-cathedral", version="core")
         prompt = build_imagine_prompt(brief, got).lower()
-        self.assertIn("low angle gazes up", prompt)
-        self.assertIn("parabolic dishes", prompt)
-        self.assertNotIn("whole signal cathedral", prompt)
-        self.assertNotIn("whole building stays in frame", prompt)
+        self.assertNotIn("low angle gazes up", prompt)
+        self.assertIn("parabolic dish", prompt)
+        self.assertIn("whole signal cathedral", prompt)
+        self.assertIn("not a blown-up crop", prompt)
 
     def test_iridescent_is_a_held_material(self) -> None:
         styles.reload_styles()
@@ -321,10 +330,10 @@ class StoryRoutes(unittest.TestCase):
             falcon,
             "Falcon 9 launches Starlink Group 10-17 from Vandenberg.",
         ).lower()
-        self.assertIn("a white falcon 9 climbs past earth", prompt)
+        self.assertNotIn("a white falcon 9 climbs past earth", prompt)
         self.assertIn("a falcon 9 is in this picture", prompt)
         self.assertNotIn("white cylinder", prompt)
-        self.assertNotIn("thin-film", prompt)
+        self.assertIn("thin-film", prompt)
         self.assertNotIn("octaweb", prompt)
 
 

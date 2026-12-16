@@ -10,7 +10,7 @@
 series:
   name: Planet Hack
   tagline: Cool tech from the wire, remixed as neon matrix CGI — digital art from Starlink.
-  # Kept for style metadata / UI; compose path leads with the art-director SHOT only.
+  # Kept for style metadata. The picture is the chosen skin's prompt_seed.
   shared_lock: >
     Neon-night matrix CGI, wide 16:9. Each run uses one palette. One color leads
     and the others stay smaller. Electric cyan, a few small magenta lights, and
@@ -33,9 +33,11 @@ styles:
       Orbit. Data leaves a Starlink train as light and falls toward Earth. Neon, Tron,
       retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 Tron neon from orbit. Data leaves a Starlink train as cyan, magenta,
-      and acid-green packets and falls toward night-side Earth. Retro grid horizon,
-      void black, the feed in motion.
+      Wide 16:9 cinematic CGI, 3/4 fly-by of the object named in the vehicle lock, large
+      in frame, night-side Earth with city lights behind, data rings and a plume in this
+      run's palette, starfield and nebula depth — that real object, not a generic ship,
+      not Tron outlines, not a glow-stick shuttle, not a HUD globe, not a press photo,
+      no people, no logos
     versions:
       deep-field:
         scene: >
@@ -92,9 +94,11 @@ styles:
       An orbital computer. Data breaks off the array and falls toward Earth. Neon,
       Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      Wide 16:9 Tron neon. An orbital computer of flat satellites and solar wings,
-      circuitry in cyan, magenta, and acid-green. Data streams off the array and
-      down toward Earth. Retro hacker cosmos, void black.
+      Wide 16:9 cinematic CGI, Starlink satellites as a data center in space, flat
+      rectangular buses each with one long solar wing, a field of them or one
+      satellite large and close, Earth a real planet in the background, sun and rim
+      light on the panels, not a building, not server racks, not a user dish, not
+      Falcon 9, not Starship, no people, no logos
     versions:
       array:
         scene: >
@@ -143,9 +147,11 @@ styles:
       Inside the planetary computer. Data from Starlink hits the core. Neon, Tron,
       retro hacker. A new picture each run.
     prompt_seed: >
-      Inside a planetary computer, wide 16:9. A cracked data-Earth, shattered rings,
-      cyan magenta and acid-green packets slamming into a root spike. Tron neon,
-      retro hacker, Dutch angle, dense debris. Data arriving from Starlink.
+      Wide 16:9 neon-night matrix CGI, interior of a planetary-scale computer core,
+      cracked holographic wireframe Earth as the only hero (no people), layered neon
+      data rings and root conduits in this run's palette, void black depths, sharp
+      metal-glass grid, full-bleed horizontal — saturated neon night, not god-rays,
+      not a washed globe, not empty space
     versions:
       matrix-earth:
         scene: >
@@ -199,9 +205,11 @@ styles:
       A tunnel of moving data. The feed runs from a Starlink source toward Earth.
       Neon, Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      High-speed cyberspace tunnel, wide 16:9. Walls of luminous pixel columns. A feed
-      of data rushes from a Starlink source toward an Earth-glow at the vanishing
-      point. Cyan, magenta, acid-green, motion streaks, extreme FOV, Tron neon.
+      Wide 16:9 cinematic CGI, high-speed cyberspace data tunnel with metal-glass
+      conduit ribs, strong vanishing point, dense packet torrents in this run's
+      palette, volumetric haze, motion streaks, far neon bloom (not a white sun),
+      kinetic depth, finished still — busy packed neon traffic, not a vector After
+      Effects tunnel, no Tron outlines, no god-rays
     versions:
       pixel-run:
         scene: >
@@ -253,9 +261,11 @@ styles:
       A cathedral of dishes and signal. Data from Starlink falls through it. Neon,
       Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      A colossal signal cathedral of parabolic dishes and neon beams, wide 16:9.
-      Data from Starlink falls through the nave as pixel-stained light, cyan,
-      magenta, acid-green, and gold. Tron geometry, retro hacker, void black.
+      Wide 16:9 neon-night matrix CGI, the whole signal cathedral in frame and
+      obvious, camera pulled back so floor, walls, and vault read as one building,
+      engineered beams and parabolic dish geometry, signal-glass panels in this
+      run's palette, room around the structure, not a blown-up crop of one rib,
+      no god-rays, no people
     versions:
       dish-tower:
         scene: >
@@ -309,9 +319,9 @@ styles:
       A circuit city being rewritten. Data from Starlink comes down into the streets.
       Neon, Tron, retro hacker. A new picture each run.
     prompt_seed: >
-      A circuit-board metropolis at night, wide 16:9. Voxel districts and a bright
-      infiltration rewriting the grid. Data from Starlink comes down into the streets
-      as cyan, magenta, and acid-green traffic. Tron neon, retro hacker, a data horizon.
+      Wide 16:9 neon-night CGI of a digital data city: many towers with windows,
+      city blocks, and streets laid out as a circuit grid, layered skyline, no people,
+      no packed server racks, no lightning, no god-rays, no floating orbital habitat
     versions:
       skyline:
         scene: >

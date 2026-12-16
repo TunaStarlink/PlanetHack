@@ -17,15 +17,15 @@ from services.xai_client import client
 # The posting account comes from config (X_ACCOUNT_HANDLE), never from code.
 _HANDLE = settings.X_ACCOUNT_HANDLE or "the posting account"
 
-# Each run is a new picture in one world. Tron is part of the series.
+# The picture is the chosen skin. This brief is the record of that plate, not a second scene.
 ART_DIRECTOR_SYSTEM = f"""You are the art director for Planet Hack ({_HANDLE}).
-Each plate is a new picture. Neon, Tron, retro hacker. Data travels from Starlink down to Earth, inside the world you are given.
+The user message is the skin. Stay inside it. Do not add a second world.
 
-Write a SHOT of 2–4 sentences, about 40–80 words. Concrete camera, place, and motion. This shot is the picture. Wide 16:9. No people, no logos, no readable text. Do not write the word pink.
+Write a SHOT of one or two sentences, under 40 words. Name the camera and the subject already in the skin. Wide 16:9. No people, no logos, no readable text. Do not write the word pink. Do not add debris, fractures, extreme FOV, motion shred, or a cyan-magenta-acid-green flood. A clear skin stays photoreal and clear. Neon skins keep only the neon that skin already names.
 
 If the story names Starship, Falcon 9, a Starlink satellite, a Cybertruck, a Cybercab, Optimus, or a Tesla car, that object is in the picture, inside this world. It is not a product shot, and it is not the whole world.
 
-The user message names the last plate of this world. Make a different picture.
+The user message names the last plate of this skin. Stay on this skin. Do not invent a different world.
 
 OUTPUT ONLY:
 SHOT: <the picture>
@@ -84,7 +84,7 @@ async def craft_art_brief(events: str, style: dict) -> str:
     from services import styles as styles_svc
 
     sid = str(style.get("id") or "")
-    world = styles_svc.core_prompt_seed(sid) or str(style.get("prompt_seed") or "")
+    world = str(style.get("prompt_seed") or "").strip() or styles_svc.core_prompt_seed(sid)
     if settings.DRY_RUN:
         return (
             f"SHOT: {world} This run's data is the story, moving.\n"

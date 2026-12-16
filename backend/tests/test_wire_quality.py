@@ -209,17 +209,13 @@ class ImagineCompose(unittest.TestCase):
             "prompt_seed": "Wide 16:9 dense packed silicon skyscrapers filling the frame",
         }
         prompt = build_imagine_prompt(brief, style)
-        self.assertIn("luminous glass-silicon citadel", prompt)
-        self.assertNotIn("packed silicon skyscrapers filling the frame", prompt)
+        self.assertNotIn("luminous glass-silicon citadel", prompt)
+        self.assertIn("packed silicon skyscrapers filling the frame", prompt)
         self.assertNotIn("wall-to-wall", prompt.lower())
         self.assertLess(len(prompt), 1100)
         lock = prompt.lower()
-        self.assertIn("circuit-board metropolis", lock)
-        self.assertIn("tron", lock)
+        self.assertNotIn("circuit-board metropolis", lock)
         self.assertNotIn("finished vfx still", lock)
-        self.assertNotIn("neon accents subordinate", lock)
-        self.assertNotIn("photoreal materials", lock)
-        self.assertNotIn("digital data city", lock)
         self.assertNotIn("palette:", lock)
 
     def test_palette_rotates_and_keeps_the_triad(self):
@@ -241,12 +237,11 @@ class ImagineCompose(unittest.TestCase):
         )
         prompt = build_imagine_prompt(
             brief,
-            {"id": "rootkit-city", "prompt_seed": "seed that should not be used"},
+            {"id": "rootkit-city", "prompt_seed": "digital data city of towers and circuit streets"},
         )
         self.assertNotIn("pink", prompt.lower())
         self.assertNotIn("wraps every", prompt.lower())
-        self.assertNotIn("seed that should not be used", prompt.lower())
-        self.assertIn("circuit-board metropolis", prompt.lower())
+        self.assertIn("digital data city of towers", prompt.lower())
         self.assertLess(len(prompt), 1100)
 
     def test_scene_hint_varies_by_salt(self):
@@ -275,14 +270,12 @@ class ImagineCompose(unittest.TestCase):
         prompt = build_imagine_prompt(
             "SHOT: A neon-edged craft flies past Earth wrapped in cyan data rings.\n"
             "HERO: craft\n",
-            {"id": "data-space", "prompt_seed": "ignore this seed"},
+            {"id": "data-space", "prompt_seed": "cinematic fly-by, not a HUD, not a circuit-board globe"},
         )
         lock = prompt.lower()
-        self.assertIn("neon-edged craft", lock)
-        self.assertIn("tron", lock)
-        self.assertNotIn("hud", lock)
-        self.assertNotIn("circuit-board globe", lock)
-        self.assertNotIn("ignore this seed", lock)
+        self.assertNotIn("neon-edged craft", lock)
+        self.assertIn("not a hud", lock)
+        self.assertIn("not a circuit-board globe", lock)
 
 
 class ImagineRequest(unittest.TestCase):
