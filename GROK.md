@@ -18,7 +18,7 @@ Primary: **the Beelink** on Starlink. See `docs/BEELINK-INSTALL.md`.
 |---|---|
 | `backend/services/pipeline.py` | Generate orchestration |
 | `backend/services/events.py` | News stream ingest + tap |
-| `backend/services/x_publish.py` | X media + news reply |
+| `backend/services/x_publish.py` | X image and caption |
 | `backend/prompts/styles.yaml` | Style seeds |
 | `docs/STYLE-SEEDS.md` | How to share a style |
 | `art/<run_id>/` | PNG + meta (`planethack_<id>.png` downloads) |
