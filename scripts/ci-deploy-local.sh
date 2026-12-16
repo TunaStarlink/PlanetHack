@@ -2,6 +2,9 @@
 # Publish the Studio onto this machine and restart tuna-starlink.service.
 # Leaves .venv, art/, .env, and .env.local alone.
 # Refuses to copy when ~/PlanetHack has uncommitted tracked changes.
+# The restart serves the Studio. It does not turn posting on.
+# SCHEDULE_ENABLED must already be false in backend/.env.local.
+# true means this restart posts every 2 hours. Do not restart then. Ask Steven.
 #
 # PH_LOCAL_ROOT defaults to ~/PlanetHack, which the unit already uses.
 # DEPLOY_SINK copies into that directory and does not restart anything.

@@ -1,6 +1,6 @@
 # Backing up and restoring Planet Hack: the studio and the droplet
 
-Planet Hack runs in two places. The Studio is this repo on the Beelink, in WSL. A push to `local` restarts `tuna-starlink.service`, which makes the plates into `art/` and can post them. A push to `main` publishes the television. The droplet runs Caddy serving it from `/root/planethack`. `scripts/push-public.sh` is the hand copy used when restoring. This page lists everything git doesn't hold, how each part is copied, where the copies go, and how to rebuild either box from a run.
+Planet Hack runs in two places. The Studio is this repo on the Beelink, in WSL. A push to `local` restarts `tuna-starlink.service`, which serves the Studio. That restart posts on a timer only when `SCHEDULE_ENABLED=true`, and that flag stays `false`. A push to `main` publishes the television and does not start the unit. The droplet runs Caddy serving it from `/root/planethack`. `scripts/push-public.sh` is the hand copy used when restoring. This page lists everything git doesn't hold, how each part is copied, where the copies go, and how to rebuild either box from a run.
 
 One run a night on the Beelink takes both (`deploy/backup/backup-run.sh`), read-only against the droplet. The home PC with the USB backup disk pulls each finished run, checks and drills it there, and sends a Telegram message when anything is wrong (`deploy/backup/pull-runs.sh`).
 
