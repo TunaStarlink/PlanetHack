@@ -16,7 +16,7 @@ export function GeneratePanel({ onStarted }: { onStarted?: () => void }) {
   const [styles, setStyles] = useState<Style[]>([]);
   const [runs, setRuns] = useState<GalleryRun[]>([]);
   const [pipe, setPipe] = useState<PipelineStatus | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -53,19 +53,19 @@ export function GeneratePanel({ onStarted }: { onStarted?: () => void }) {
   const batchOn = !!pipe?.batch?.active;
   const running = batchOn || pipe?.current?.status === "running";
 
-  const onGenerate = async () => {
-    setBusy(true);
+  const onGenerate = async (styleId: string) => {
+    setBusyId(styleId);
     setErr(null);
     setMsg(null);
     try {
-      const res = await api.generateAll();
-      setMsg(res.message ?? "queued");
+      const res = await api.generate(styleId, false);
+      setMsg(res.message ?? "started");
       onStarted?.();
       await refresh();
     } catch (e) {
       setErr(String(e));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
@@ -80,18 +80,12 @@ export function GeneratePanel({ onStarted }: { onStarted?: () => void }) {
             One plate for every type.
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted font-mono leading-relaxed">
-            Generate queues one plate per type, in order. Each panel holds the last
-            picture until its turn lands.
+            Each type has its own Generate. The last picture stays until that plate lands.
           </p>
         </div>
-        <div className="flex flex-col items-start gap-2">
-          <Button variant="accent" onClick={onGenerate} disabled={busy || running}>
-            {running ? "On the wire…" : "Generate"}
-          </Button>
-          <div className="flex flex-wrap items-center gap-2">
-            {pipe?.dry_run && <Badge tone="warn">DRY RUN</Badge>}
-            {pipe?.auto_publish && <Badge tone="hot">auto post</Badge>}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {pipe?.dry_run && <Badge tone="warn">DRY RUN</Badge>}
+          {pipe?.auto_publish && <Badge tone="hot">auto post</Badge>}
         </div>
       </div>
 
@@ -106,6 +100,9 @@ export function GeneratePanel({ onStarted }: { onStarted?: () => void }) {
             panel={panelOf(pipe, style.id)}
             plate={latestPlate(runs, style.id)}
             live={pipe?.current}
+            busy={busyId === style.id}
+            disabled={busyId !== null || running}
+            onGenerate={() => onGenerate(style.id)}
           />
         ))}
       </div>
@@ -118,11 +115,17 @@ function TypeScreen({
   panel,
   plate,
   live,
+  busy,
+  disabled,
+  onGenerate,
 }: {
   style: Style;
   panel: BatchPanel | null;
   plate: GalleryRun | undefined;
   live: Record<string, unknown> | null | undefined;
+  busy: boolean;
+  disabled: boolean;
+  onGenerate: () => void;
 }) {
   const liveHere = !!live && String(live.style_id ?? "") === style.id;
   const liveStatus = liveHere ? String(live?.status ?? "") : "";
@@ -183,6 +186,14 @@ function TypeScreen({
       {failed && errorText && (
         <p className="mt-1 px-1 text-[0.68rem] font-mono text-bad line-clamp-3">{errorText}</p>
       )}
+      <Button
+        variant="accent"
+        className="mt-2 w-full"
+        onClick={onGenerate}
+        disabled={disabled}
+      >
+        {busy || status === "running" ? "On the wire…" : "Generate"}
+      </Button>
     </article>
   );
 }

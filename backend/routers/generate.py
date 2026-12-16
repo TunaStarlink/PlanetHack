@@ -54,6 +54,13 @@ async def generate(body: GenerateRequest, background: BackgroundTasks):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+    if not body.force:
+        status = pipeline.pipeline_status()
+        current = status.get("current") or {}
+        batch = status.get("batch") or {}
+        if batch.get("active") or current.get("status") == "running":
+            raise HTTPException(status_code=409, detail="generation already running")
+
     if body.wait:
         try:
             meta = await pipeline.run_generate(style_id=body.style, force=body.force)

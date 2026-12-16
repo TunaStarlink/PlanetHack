@@ -42,39 +42,25 @@ POST_HARD_MAX = 4000
 TUNA_POST_SYSTEM = f"""You write the X post for {_HANDLE} (Tuna Starlink).
 Bio: I do stuff with AI and Data. Powered by Starlink.
 
-Three beats. Then stop. The link is added for you. Do not write a URL.
+Write the news only. One paragraph, finished sentences. Then stop.
+Do not write a URL. No link is added after the post. No second paragraph.
 
-1) ARTICLE. First paragraph. Normal words. This is the part a person shares.
-   Use the wire's own words: the name, the verb, the number, and the quote.
-   Do not shorten "freezes at awkward Tesla Argentina launch: 'I don't know
-   what to say'" into "froze at the launch". Do not robot it. Do not add a
-   second news paragraph. A one-line restatement that drops the quote or the
-   figure is wrong. The publisher keeps the wire headline when the rewrite
-   drops those words.
-
-2) PLATE. Blank line, then broken robot speak. The plate is coming in through
-   the Starlink dish. Short lines. Dropped words. Name the style. The delivery
-   is not finished in this paragraph.
-
-3) DELIVERED. Blank line, then ONE robot line that finishes the delivery.
-   End on that line.
+Use the wire's own words: the name, the verb, the number, and the quote.
+Do not shorten "freezes at awkward Tesla Argentina launch: 'I don't know
+what to say'" into "froze at the launch". Do not add a poem, a plate
+description, or a delivery line.
 
 Shape to copy (facts here are only an example):
 
 Falcon 9 B1103-5 just put Starlink Group 17-49 up from Vandenberg.
 
-Plate inbound. Dish open. Data Space coming through the Starlink link. Cyan on the hull. Magenta in the plume. Pixels still in the pipe. Dish holding. Render not seated. Link still open. Frame still empty. Not done.
-
-Delivered. Plate on the glass.
-
 Rules:
 - Every news fact MUST appear in the WIRE. No invented dates, orbits, outcomes,
-  counts, or extra news. The robot lines may only talk about the plate, the dish,
-  and this studio's Starlink link.
+  counts, or extra news.
 - Do not claim the subject of the wire uses Starlink unless the wire says so.
-- The delivery line starts just after 280 characters, so Show more reveals
-  that line and then the link. Do not write anything after it.
-- Do NOT recap the art-director SHOT. No hashtags. No URLs. No @handles.
+- No plate poem. Do not write "Plate inbound", "Dish open", "Not done",
+  or "Delivered. Plate on the glass."
+- No hashtags. No URLs. No @handles.
 - No grok slop ("this architecture is a metaphor for…").
 - Output ONLY the post body.
 """
@@ -240,11 +226,7 @@ def _clean_post_body(text: str, limit: int = POST_HARD_MAX) -> str:
     return cut + "…"
 
 
-_DRY_TUNA_POST = (
-    "SpaceX Starship stacks for the next flight test.\n\n"
-    "Plate inbound. Dish open. Data Space on the Starlink link. Steel hull. Not done.\n\n"
-    "Delivered. Plate on the glass."
-)
+_DRY_TUNA_POST = "SpaceX Starship stacks for the next flight test."
 
 
 async def craft_tuna_post(
@@ -252,7 +234,7 @@ async def craft_tuna_post(
     style: dict | None = None,
     art_brief: str = "",
 ) -> str:
-    """X body: the wire headline, then the plate arriving in robot speak."""
+    """X body: the news caption only. No plate poem."""
     wire = _primary_wire(events)
     if not wire and settings.DRY_RUN:
         wire = "Dry-run: SpaceX Starship stacks for next flight test."
@@ -260,20 +242,11 @@ async def craft_tuna_post(
     if settings.DRY_RUN:
         return _DRY_TUNA_POST
 
-    shot = ""
-    if art_brief:
-        from services.styles import _extract_shot_paragraph
-
-        shot = _extract_shot_paragraph(art_brief)[:280]
-
-    style_label = (style or {}).get("label") or "Planet Hack"
+    del art_brief, style
     user = f"""WIRE (facts you may use — nothing else is a fact):
 {wire}
 
-STYLE: {style_label}
-PLATE (mood only — do not recap as a shot list): {shot or style_label}
-
-Write the X post now."""
+Write the news caption now. No plate poem."""
 
     model = (settings.XAI_CHAT_MODEL or "").strip()
     if settings.EDGE_TEXT == "lemonade":
@@ -287,7 +260,7 @@ Write the X post now."""
             model=model,
         )
     body = _clean_post_body(raw, POST_HARD_MAX)
-    return finish_robot_post(body, wire, style_label)
+    return finish_robot_post(body, wire)
 
 
 _OUTLET_TAIL = re.compile(
@@ -311,39 +284,34 @@ def article_from_wire(wire: str) -> str:
     return text
 
 
-def _plate_paragraph(text: str, style_label: str) -> str:
-    label = (style_label or "Planet Hack").strip() or "Planet Hack"
-    fallback = f"Plate inbound. Dish open. {label} on the Starlink link. Not done."
-    for part in (text or "").split("\n\n"):
-        part = " ".join(part.split())
-        if not part or part.startswith("Delivered."):
-            continue
-        if "Plate inbound" in part or "Not done." in part:
-            return part
-    return fallback
+def _clip_to_sentence(text: str, limit: int) -> str:
+    """Longest prefix of whole sentences that fits. A hard cut is not a caption."""
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text
+    window = text[: limit + 1]
+    last = max(window.rfind(". "), window.rfind("! "), window.rfind("? "))
+    if last >= 0:
+        return window[: last + 1].strip()
+    if text[limit - 1 : limit] in ".!?":
+        return text[:limit].strip()
+    return text[:limit].strip()
 
 
 def finish_robot_post(body: str, wire: str, style_label: str = "") -> str:
-    """Headline in the wire's words, then the plate inbound, then one delivery line.
+    """The wire's news caption, and nothing after it.
 
-    The model rewrite is not the share line. "Freezes" and a quoted phrase were
-    getting softened into a shorter sentence. The wire headline is the top bit.
+    The model rewrite is not the share line. A plate poem is never added,
+    including when the headline is short. News length is the routine's job.
     """
+    del body, style_label
     head = article_from_wire(wire)
     if not head:
         head = pack_stream_slug([wire], max_chars=220) or "A live story from the wire."
-    middle = _plate_paragraph(body, style_label)
-    ending = "Delivered. Plate on the glass."
-    text = f"{head}\n\n{middle}\n\n{ending}"
-    if len(text) <= POST_TARGET_MAX:
-        return text
-    room = POST_TARGET_MAX - len(head) - len(ending) - 4
-    if room < 40:
-        if len(head) + 2 + len(ending) <= POST_TARGET_MAX:
-            return f"{head}\n\n{ending}"
-        return _clean_post_body(f"{head}\n\n{ending}", POST_TARGET_MAX)
-    kept = _fit_text(middle, room).removesuffix("…").rstrip()
-    return f"{head}\n\n{kept}\n\n{ending}"
+    text = " ".join(head.split())
+    if len(text) > POST_TARGET_MAX:
+        text = _clip_to_sentence(text, POST_TARGET_MAX)
+    return text
 
 
 async def _xai_chat(

@@ -1,4 +1,4 @@
-"""The X post has no link and the plate URL is its reply; a two-hour trigger that is not the old peak window."""
+"""The X post is one caption on the image. No plate link and no second post. The two-hour trigger is not the old peak window."""
 
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ SHORT = re.compile(r"^https://planethack\.space/p/[0-9A-Za-z]{7}$")
 
 
 class PlatePostText(unittest.TestCase):
-    """BrainShare #750: no link in the post; the link is the reply, alone."""
+    """One post. The plate page still has a URL. That URL is not a reply."""
 
-    def test_post_has_no_link_and_the_reply_is_the_link(self) -> None:
+    def test_post_has_no_link_and_there_is_no_reply(self) -> None:
         text = build_main_post(
             {
                 "run_id": "20261112_125109",
@@ -41,7 +41,7 @@ class PlatePostText(unittest.TestCase):
         self.assertNotIn("planethack.space", text)
         self.assertNotIn("#notag", text)
         self.assertIn("The dish heard it first.", text)
-        self.assertEqual(build_link_reply("20261112_125109"), url)
+        self.assertIsNone(build_link_reply("20261112_125109"))
 
     def test_long_caption_is_clipped_with_no_link(self) -> None:
         caption = "Starship stacked on the pad and the booster walked out. " * 100

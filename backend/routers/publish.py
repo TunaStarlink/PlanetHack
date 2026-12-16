@@ -8,7 +8,7 @@ router = APIRouter(prefix="/publish")
 
 class PublishBody(BaseModel):
     run_id: str
-    with_comments: bool = False  # unused; the link reply is always posted
+    with_comments: bool = False  # unused; there is no second post
 
 
 @router.get("/status")
@@ -17,8 +17,7 @@ async def publish_status():
         "credentials_ready": x_publish.x_credentials_ready(),
         "handle": __import__("config", fromlist=["settings"]).settings.X_ACCOUNT_HANDLE,
         "flow": {
-            "main": "image + Tuna Starlink caption (longer form, no link, no hashtags)",
-            "reply_1": "the plate link, alone",
+            "main": "one post: image + caption. No plate link. No second post.",
         },
     }
 
@@ -46,7 +45,7 @@ async def publish_to_x(body: PublishBody):
 
 @router.post("/x/reply")
 async def publish_reply_only(body: PublishBody):
-    """Repair: post the missing link reply under an already-posted plate. Never twice."""
+    """The plate-link reply is off. This does not post."""
     try:
         return x_publish.reply_to_existing(body.run_id)
     except FileNotFoundError as e:

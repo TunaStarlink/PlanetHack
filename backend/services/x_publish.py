@@ -1,10 +1,9 @@
-"""X publish: one post with the plate image and its caption, then one reply with the link.
+"""X publish: one post with the plate image and its caption.
 
-X rules for the posting account (Steven, BrainShare #750): the post carries no link; the plate
-link is the only thing in one reply to that post. One attempt per call: a refusal (403,
-429, anything) stops the run and is raised, never retried with reworded text. A run
-that already has a post is never posted again. Posts with OAuth 2.0
-(services/x_auth.py).
+The plate link is not posted, and there is no second post. One attempt per call:
+a refusal (403, 429, anything) stops the run and is raised, never retried with
+reworded text. A run that already has a post is never posted again. Posts with
+OAuth 2.0 (services/x_auth.py).
 """
 
 from __future__ import annotations
@@ -78,8 +77,9 @@ def build_main_post(meta: dict[str, Any] | None = None) -> str:
 
 
 def build_link_reply(run_id: str | None) -> str | None:
-    """The reply under the post: the plate's page link and nothing else."""
-    return plate_url_for(run_id)
+    """No reply is posted. The plate link stays off X."""
+    del run_id
+    return None
 
 
 def _x_error(what: str, resp: requests.Response) -> RuntimeError:
@@ -114,27 +114,6 @@ def _create_post(body: dict[str, Any]) -> str:
 def _post_url(post_id: str) -> str:
     handle = settings.X_ACCOUNT_HANDLE.lstrip("@") or "i"  # x.com/i/status/<id> works without a handle
     return f"https://x.com/{handle}/status/{post_id}"
-
-
-def _post_link_reply(meta: dict[str, Any]) -> dict[str, Any]:
-    """One reply under meta's post with the plate link. Saved in meta; never twice."""
-    if meta.get("x_reply_id"):
-        return {"x_reply_id": meta["x_reply_id"], "reply_failed": False}
-    link = build_link_reply(str(meta.get("run_id") or ""))
-    if not link:
-        return {"x_reply_id": None, "reply_failed": False, "reply_error": "no plate link"}
-    try:
-        reply_id = _create_post({"text": link, "reply": {"in_reply_to_tweet_id": meta["x_post_id"]}})
-    except Exception as e:
-        log.warning("link reply failed run=%s: %s", meta.get("run_id"), e)
-        meta["x_reply_error"] = f"{type(e).__name__}: {e}"
-        art_store.save_run(meta)
-        return {"x_reply_id": None, "reply_failed": True, "reply_error": meta["x_reply_error"]}
-    meta["x_reply_id"] = reply_id
-    meta["x_reply_text"] = link
-    meta.pop("x_reply_error", None)
-    art_store.save_run(meta)
-    return {"x_reply_id": reply_id, "reply_failed": False}
 
 
 def _repo_root() -> Path:
@@ -229,7 +208,8 @@ def _refresh_feed_after_tweet(run_id: str) -> str | None:
 
 
 def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
-    """Put the plate on the site, then upload art.png + the caption and link."""
+    """Put the plate on the site, then upload art.png and the caption. One post. No reply."""
+    del with_comments
     meta = art_store.load_run(run_id)
     if not meta:
         raise FileNotFoundError(f"run not found: {run_id}")
@@ -268,7 +248,6 @@ def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
     meta["x_posted_at"] = datetime.now(timezone.utc).isoformat()
     meta["x_caption_posted"] = post_text
     art_store.save_run(meta)
-    reply = _post_link_reply(meta)
     feed_refresh_error = _refresh_feed_after_tweet(run_id)
 
     # Permanent retire — posted wire must never be re-picked on the next generate
@@ -289,7 +268,7 @@ def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
         "caption": post_text,  # API compat
         "post_text": post_text,
         "plate_url": plate_url_for(run_id),
-        **reply,
+        "x_reply_id": None,
     }
     if feed_refresh_error:
         result["feed_refresh_error"] = feed_refresh_error
@@ -297,13 +276,10 @@ def publish_run(run_id: str, with_comments: bool = False) -> dict[str, Any]:
 
 
 def reply_to_existing(run_id: str) -> dict[str, Any]:
-    """Repair: post the link reply under a run's post when it is missing. Never twice."""
-    meta = art_store.load_run(run_id)
-    if not meta:
+    """The plate-link reply is off. This does not post."""
+    if not art_store.load_run(run_id):
         raise FileNotFoundError(f"run not found: {run_id}")
-    if not meta.get("x_post_id"):
-        raise RuntimeError("run has no X post to reply under")
-    return {"ok": True, "run_id": run_id, "x_url": meta.get("x_url"), **_post_link_reply(meta)}
+    raise RuntimeError("the plate link reply is off")
 
 
 def preview_post(run_id: str) -> dict[str, Any]:
@@ -326,6 +302,6 @@ def preview_post(run_id: str) -> dict[str, Any]:
         "events_source": meta.get("events_source"),
         "limits": {
             "chars_per_tweet": _TWEET_MAX,
-            "note": "Post: caption on the image, no link, no hashtags. Reply: the plate link only.",
+            "note": "One post: the caption on the image. No plate link. No second post.",
         },
     }

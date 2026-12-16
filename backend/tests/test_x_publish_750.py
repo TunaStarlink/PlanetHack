@@ -1,4 +1,4 @@
-"""BrainShare #750: post, then one link reply; one attempt; never a second post or reply."""
+"""One image post. No plate-link reply and no second post. One attempt."""
 
 from __future__ import annotations
 
@@ -57,18 +57,19 @@ class PostThenReply(unittest.TestCase):
 
         return mock.patch.object(x_publish.requests, "post", side_effect=post)
 
-    def test_post_has_image_no_link_then_one_reply_with_the_link(self) -> None:
-        with self._requests([Resp(200, {"data": {"id": "77"}}), Resp(201, {"data": {"id": "100"}}), Resp(201, {"data": {"id": "101"}})]):
+    def test_post_has_image_and_no_second_post(self) -> None:
+        with self._requests([Resp(200, {"data": {"id": "77"}}), Resp(201, {"data": {"id": "100"}})]):
             out = x_publish.publish_run("20261215_120000")
-        self.assertEqual(len(self.calls), 3)
-        upload, post, reply = self.calls
+        self.assertEqual(len(self.calls), 2)
+        upload, post = self.calls
         self.assertTrue(upload[0].endswith("/2/media/upload"))
         self.assertEqual(upload[1]["data"], {"media_category": "tweet_image"})
         self.assertEqual(post[1]["json"], {"text": "Dish caught the burn.", "media": {"media_ids": ["77"]}})
-        self.assertEqual(reply[1]["json"], {"text": "https://planethack.space/p/AbC1234", "reply": {"in_reply_to_tweet_id": "100"}})
+        self.assertNotIn("planethack.space", post[1]["json"]["text"])
+        self.assertNotIn("reply", post[1]["json"])
         self.assertEqual(out["x_post_id"], "100")
-        self.assertEqual(out["x_reply_id"], "101")
-        self.assertFalse(out["reply_failed"])
+        self.assertIsNone(out["x_reply_id"])
+        self.assertNotIn("x_reply_id", self.meta)
 
     def test_a_refused_post_is_raised_once_and_never_retried(self) -> None:
         with self._requests([Resp(200, {"data": {"id": "77"}}), Resp(403, text="duplicate content")]):
@@ -85,18 +86,12 @@ class PostThenReply(unittest.TestCase):
         self.assertTrue(out["already_posted"])
         self.assertEqual(self.calls, [])
 
-    def test_a_failed_reply_is_kept_and_repaired_once(self) -> None:
-        with self._requests([Resp(200, {"data": {"id": "77"}}), Resp(201, {"data": {"id": "100"}}), Resp(429, text="slow down")]):
-            out = x_publish.publish_run("20261215_120000")
-        self.assertTrue(out["reply_failed"])
-        self.assertEqual(len(self.calls), 3)
-        with self._requests([Resp(201, {"data": {"id": "101"}})]):
-            fixed = x_publish.reply_to_existing("20261215_120000")
-        self.assertEqual(fixed["x_reply_id"], "101")
+    def test_the_reply_route_does_not_post(self) -> None:
         with self._requests([]):
-            again = x_publish.reply_to_existing("20261215_120000")
-        self.assertEqual(again["x_reply_id"], "101")
-        self.assertEqual(len(self.calls), 4)
+            with self.assertRaises(RuntimeError) as cm:
+                x_publish.reply_to_existing("20261215_120000")
+        self.assertIn("plate link reply is off", str(cm.exception))
+        self.assertEqual(self.calls, [])
 
 
 class SealedKeys(unittest.TestCase):

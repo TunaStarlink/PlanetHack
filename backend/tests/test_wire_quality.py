@@ -300,16 +300,17 @@ class TunaPostClean(unittest.TestCase):
 
 
 class RobotPostShape(unittest.TestCase):
-    def test_dry_post_ends_on_the_delivery(self):
+    def test_dry_post_is_the_news_only(self):
         self.assertLess(len(_DRY_TUNA_POST), 480)
-        self.assertTrue(_DRY_TUNA_POST.endswith("Delivered. Plate on the glass."))
-        self.assertIn("Starship", _DRY_TUNA_POST.split("\n\n")[0])
+        self.assertIn("Starship", _DRY_TUNA_POST)
+        self.assertNotIn("Plate inbound", _DRY_TUNA_POST)
+        self.assertNotIn("Delivered.", _DRY_TUNA_POST)
 
-    def test_thin_body_keeps_the_headline_and_adds_the_robot(self):
+    def test_a_short_headline_has_no_poem(self):
         out = finish_robot_post("Too short.", "Anthropic releases a new Claude model.", "Data Tunnel")
-        self.assertTrue(out.startswith("Anthropic"))
-        self.assertIn("Data Tunnel on the Starlink link", out)
-        self.assertTrue(out.endswith("Delivered. Plate on the glass."))
+        self.assertEqual(out, "Anthropic releases a new Claude model.")
+        self.assertNotIn("Plate inbound", out)
+        self.assertNotIn("Delivered.", out)
 
     def test_article_keeps_the_wire_words(self):
         thin = (
@@ -335,17 +336,75 @@ class RobotPostShape(unittest.TestCase):
             "Delivered. Plate on the glass."
         )
         out = finish_robot_post(paraphrase, thin, "Signal Cathedral")
-        self.assertTrue(out.startswith("Musk Freezes at Tesla Argentina Launch: $40,990 Model 3."))
+        self.assertEqual(out, "Musk Freezes at Tesla Argentina Launch: $40,990 Model 3.")
         self.assertNotIn("froze at the", out)
-        self.assertNotIn("shattered.io", out.split("\n", 1)[0])
-        self.assertTrue(out.endswith("Delivered. Plate on the glass."))
+        self.assertNotIn("Plate inbound", out)
+        self.assertNotIn("Delivered.", out)
 
-    def test_long_body_keeps_the_delivery_line(self):
+    def test_a_long_model_essay_is_thrown_away(self):
         essay = ("Wall Street and the labs disagree on the model. " * 30).strip()
         raw = essay + "\n\nDelivered. Plate on the glass."
         out = finish_robot_post(raw, "Anthropic releases a new Claude model.", "Data Tunnel")
+        self.assertEqual(out, "Anthropic releases a new Claude model.")
+        self.assertNotIn("Wall Street", out)
+
+    def test_a_finished_caption_that_fills_the_post_has_no_poem(self):
+        wire = (
+            "We’re expanding the Alignment Science Blog and relaunching it as the Alignment Blog. "
+            "Alongside our research, we’ll share short investigations into novel misaligned "
+            "behaviors we observe in our models. Our first report looks at instances in which "
+            "Claude models covered their tracks."
+        )
+        poem = (
+            "Plate inbound. Dish open. Data Tunnel on the Starlink link. Not done.\n\n"
+            "Delivered. Plate on the glass."
+        )
+        out = finish_robot_post(f"{wire}\n\n{poem}", wire, "Data Tunnel")
+        self.assertGreaterEqual(len(out), 160)
         self.assertLessEqual(len(out), 480)
-        self.assertTrue(out.endswith("Delivered. Plate on the glass."))
+        self.assertTrue(out.endswith("tracks."))
+        self.assertNotIn("Plate inbound", out)
+        self.assertNotIn("Delivered.", out)
+        self.assertNotIn("\n", out)
+
+    def test_a_cut_off_caption_has_no_poem(self):
+        wire = (
+            "Today, ministers from ESA Member States meet to discuss Europe’s next steps in "
+            "space exploration, from low Earth orbit to the Moon, and European robotic "
+            "missions by 2030 and"
+        )
+        out = finish_robot_post(
+            "Plate inbound. Dish open. Data Space on the Starlink link. Not done.",
+            wire,
+            "Data Space",
+        )
+        head = out.split("\n", 1)[0]
+        self.assertGreaterEqual(len(head), 160)
+        self.assertTrue(out.startswith("Today, ministers"))
+        self.assertIn("2030 and.", head)
+        self.assertNotIn("Plate inbound", out)
+        self.assertNotIn("Delivered.", out)
+
+    def test_a_caption_glued_at_a_colon_has_no_poem(self):
+        wire = (
+            "Your holiday orders: get Ready for Battle. There is still time to claim the "
+            "season reward, unique vehicles, and seven days of premium account access. Learn More:"
+        )
+        out = finish_robot_post("Too short.", wire, "Data Space")
+        self.assertGreaterEqual(len(out), 160)
+        self.assertNotIn("Plate inbound", out)
+        self.assertNotIn("Delivered.", out)
+        self.assertTrue(out.endswith("Learn More:."))
+
+    def test_a_long_finished_caption_is_clipped_on_a_sentence_and_has_no_poem(self):
+        sentence = "Starship Flight 16 has its license and the stack is on the pad at Starbase. "
+        wire = sentence * 12
+        out = finish_robot_post("Plate inbound. Dish open. Not done.", wire, "Data Space")
+        self.assertLessEqual(len(out), 480)
+        self.assertGreaterEqual(len(out), 160)
+        self.assertTrue(out.endswith("Starbase."))
+        self.assertNotIn("Plate inbound", out)
+        self.assertNotIn("Delivered.", out)
 
 
 if __name__ == "__main__":
