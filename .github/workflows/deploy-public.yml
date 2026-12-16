@@ -1,0 +1,62 @@
+name: Public site
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: public-site-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+          cache-dependency-path: public/pnpm-lock.yaml
+
+      - name: Install and build
+        working-directory: public
+        run: pnpm install --frozen-lockfile && pnpm build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-dist
+          path: public/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy-production:
+    name: Deploy production
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-dist
+          path: public/dist
+
+      - name: Deploy the built page
+        env:
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          DROPLET_KNOWN_HOSTS: ${{ secrets.DROPLET_KNOWN_HOSTS }}
+        run: bash scripts/ci-deploy-public.sh
