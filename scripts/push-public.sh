@@ -41,7 +41,13 @@ ssh "$PUBLIC_SSH" "mkdir -p /root/planethack/site && printf 'PUBLIC_HOST=%s\n' '
 ssh "$PUBLIC_SSH" 'if ! command -v docker >/dev/null; then apt-get update && apt-get install -y docker.io docker-compose-v2 && systemctl enable --now docker; fi'
 ssh "$PUBLIC_SSH" 'if ! ufw status | grep -q "Status: active"; then ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable; fi'
 
-rsync -a "$ROOT/deploy/public/Caddyfile" "$ROOT/deploy/public/docker-compose.yml" "$PUBLIC_SSH:/root/planethack/"
+if ssh "$PUBLIC_SSH" 'grep -q "handle /x" /root/planethack/Caddyfile' \
+  && ! grep -q 'handle /x' "$ROOT/deploy/public/Caddyfile"; then
+  echo "Leaving the droplet Caddyfile in place. It routes /x and deploy/public/Caddyfile does not." >&2
+  rsync -a "$ROOT/deploy/public/docker-compose.yml" "$PUBLIC_SSH:/root/planethack/docker-compose.yml"
+else
+  rsync -a "$ROOT/deploy/public/Caddyfile" "$ROOT/deploy/public/docker-compose.yml" "$PUBLIC_SSH:/root/planethack/"
+fi
 rsync -a --delete "$ROOT/public/dist/" "$PUBLIC_SSH:/root/planethack/site/"
 ssh "$PUBLIC_SSH" "cd /root/planethack && docker compose up -d"
 echo "pushed to $PUBLIC_SSH"

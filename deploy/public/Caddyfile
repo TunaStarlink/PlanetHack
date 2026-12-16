@@ -3,6 +3,16 @@
 	encode zstd gzip
 	root * /srv/site
 
+	# PlanetHack-X. The app serves /x/ and /x/api. Caddy runs in Docker, so the
+	# upstream is the host, not the container's own 127.0.0.1.
+	handle /x {
+		redir /x/ 308
+	}
+
+	handle /x/* {
+		reverse_proxy host.docker.internal:8020
+	}
+
 	handle /media/* {
 		header Cache-Control "public, max-age=86400"
 		file_server
