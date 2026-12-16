@@ -1,4 +1,4 @@
-name: Public site
+name: PlanetHack
 
 on:
   push:
@@ -9,20 +9,20 @@ on:
         description: Where to deploy
         type: choice
         options:
-          - development
-          - production
-        default: development
+          - local
+          - public
+        default: local
 
 concurrency:
-  group: public-site-${{ github.ref }}
+  group: planethack-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build
+  build-public:
+    name: Build the public page
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,32 +49,56 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  deploy-development:
-    name: Deploy development
-    needs: build
+  build-studio:
+    name: Build the Studio
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install and build
+        working-directory: frontend
+        run: npm ci && npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy-local:
+    name: Deploy local
+    needs: build-studio
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'development')
+      (github.event_name == 'push' && github.ref == 'refs/heads/local') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'local')
     runs-on: [self-hosted, linux, starlinkai]
     timeout-minutes: 15
-    environment: development
+    environment: local
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
         with:
-          name: public-dist
-          path: public/dist
+          name: studio-dist
+          path: frontend/dist
 
-      - name: Publish to the local television
-        run: bash scripts/ci-deploy-dev.sh
+      - name: Publish the Studio
+        run: bash scripts/ci-deploy-local.sh
 
-  deploy-production:
-    name: Deploy production
-    needs: build
+  deploy-public:
+    name: Deploy public
+    needs: build-public
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'production')
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'public')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
