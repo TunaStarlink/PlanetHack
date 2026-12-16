@@ -19,7 +19,7 @@ PlanetHack-X `.github/workflows/deploy.yml`:
 - A push to `dev`, or a manual run with target `development`, updates `~/PlanetHack-X` on StarlinkAI and restarts the user unit (`scripts/ci-deploy-dev.sh`). That job waits for a self-hosted runner labeled `starlinkai`.
 - A push to `main`, or a manual run with target `production`, copies the app to `/opt/planethack-x` (`scripts/ci-deploy-prod.sh`). Until the unit and the three prod creds exist, it stops and changes nothing.
 
-`scripts/push-public.sh` still copies this repo's Caddyfile onto the droplet. After a `/x` route is added there, that script would remove it. Use `scripts/sync-public-site.sh ui` or this workflow for the page.
+`scripts/push-public.sh` still copies this repo's Caddyfile onto the droplet, and it rsyncs `public/dist/` with `--delete`, which removes `feed.json` and `media/` if they were not exported locally first. After a `/x` route is added on the droplet, that script would remove it. Use `scripts/sync-public-site.sh` or this workflow for the page.
 
 ## One-time setup
 
