@@ -3,7 +3,8 @@ import asyncio
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 
-from services import pipeline, styles
+from config import settings
+from services import grokbot_news, pipeline, styles
 
 router = APIRouter()
 
@@ -25,8 +26,68 @@ async def get_pipeline():
     return pipeline.pipeline_status()
 
 
+async def _from_queue(body: GenerateRequest) -> dict:
+    """One plate from the next queue file, or a clear nothing-queued answer."""
+    try:
+        ready = await grokbot_news.has_unprocessed()
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"queue unavailable: {type(e).__name__}")
+    if not ready:
+        return {
+            "started": False,
+            "queued": False,
+            "waited": body.wait,
+            "message": "nothing queued",
+        }
+
+    async def _one() -> dict:
+        return await pipeline.run_generate(style_id=body.style, force=body.force)
+
+    if body.wait:
+        try:
+            meta = await _one()
+        except grokbot_news.QueueEmpty:
+            return {
+                "started": False,
+                "queued": False,
+                "waited": True,
+                "message": "nothing queued",
+            }
+        except RuntimeError as e:
+            raise HTTPException(status_code=409, detail=str(e))
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=str(e))
+        return {
+            "started": True,
+            "queued": True,
+            "waited": True,
+            "message": "plate from the queue",
+            "run": meta,
+        }
+
+    async def _bg() -> None:
+        try:
+            await _one()
+        except grokbot_news.QueueEmpty:
+            return
+        except Exception:
+            pass
+
+    asyncio.create_task(_bg())
+    return {
+        "started": True,
+        "queued": True,
+        "waited": False,
+        "current": pipeline.pipeline_status().get("current"),
+        "message": "generation started from the queue",
+    }
+
+
 @router.post("/generate")
 async def generate(body: GenerateRequest, background: BackgroundTasks):
+    if settings.GROKBOT_NEWS_ENABLED and not settings.DRY_RUN:
+        return await _from_queue(body)
+
     if body.all_styles:
         ids = [item["id"] for item in styles.list_styles()]
         try:

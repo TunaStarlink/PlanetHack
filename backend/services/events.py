@@ -1168,57 +1168,6 @@ def _build_wire_pack(
     return candidates[:pack_size]
 
 
-_GROKBOT_SHORTLIST = 8
-
-
-def defer_story_mark() -> bool:
-    """The routine may pick a different story, so the app's pick stays unused until then.
-
-    DRY_RUN never asks the routine, and the flag-off path marks the pick as it always has.
-    """
-    return bool(settings.GROKBOT_NEWS_ENABLED) and not settings.DRY_RUN
-
-
-def as_grokbot_candidate(item: dict[str, Any]) -> dict[str, Any]:
-    """Shortlist row. id is for the local ledger; the webhook drops it."""
-    text = item.get("line") or item.get("text") or item.get("title") or ""
-    title = item.get("title") or text
-    published = item.get("published") or item.get("published_at") or ""
-    return {
-        "id": item.get("id") or "",
-        "title": str(title)[:300],
-        "text": str(text)[:2000],
-        "source": str(item.get("source") or ""),
-        "url": str(item.get("url") or item.get("link") or ""),
-        "published": str(published or ""),
-        "lane": str(item.get("lane") or ""),
-    }
-
-
-def grokbot_candidate_items(
-    x_hits: list[dict[str, Any]],
-    rss_hits: list[dict[str, Any]],
-    primary: list[dict[str, Any]],
-    used: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    """Fresh unused stories, the app's pick first, several when the wire has them."""
-    wide = _build_wire_pack(x_hits, rss_hits, _GROKBOT_SHORTLIST)
-    if used is not None:
-        wide = [c for c in wide if not _is_story_used(c, used)]
-        primary = [c for c in primary if not _is_story_used(c, used)]
-    seen: set[str] = set()
-    out: list[dict[str, Any]] = []
-    for item in list(primary) + wide:
-        key = _dedupe_key(item.get("title") or item.get("line") or item.get("text") or "")
-        if not key or key in seen:
-            continue
-        seen.add(key)
-        out.append(item)
-        if len(out) >= _GROKBOT_SHORTLIST:
-            break
-    return out
-
-
 async def get_events(
     run_id: str | None = None,
     *,
@@ -1408,9 +1357,7 @@ async def get_events(
         ]
         recycled_pool = lane_recycled or recycled_pool
         recycled_pool.sort(key=_freshness_key, reverse=True)
-        # Flag off keeps a single recycled story. Flag on offers the routine several.
-        recycle_n = _GROKBOT_SHORTLIST if defer_story_mark() else _PACK_SIZE
-        rss_pool = recycled_pool[:recycle_n]
+        rss_pool = recycled_pool[:_PACK_SIZE]
         recycled = bool(rss_pool)
         # Do NOT clear consumed_at on used-ledger rows — only true free leftovers
         for c in rss_pool:
@@ -1423,11 +1370,7 @@ async def get_events(
         pack = [c for c in pack if not _is_story_used(c, used)]
 
     if pack:
-        # Flag off marks the pick now, same as before. Flag on waits until the
-        # routine's choice (or the wire-headline fallback) is the story we keep.
-        hold_for_grokbot = defer_story_mark()
-        if not hold_for_grokbot:
-            _mark_consumed(pack, rid)
+        _mark_consumed(pack, rid)
         lines = [_pack_line(c) for c in pack]
         sources = sorted({c.get("source") for c in pack if c.get("source")})
         has_x = any(c.get("source") == "x-search" for c in pack)
@@ -1475,11 +1418,6 @@ async def get_events(
             tap_meta["x_search_error"] = x_err
         if x_skipped:
             tap_meta["x_search_skipped"] = x_skipped
-        if hold_for_grokbot:
-            tap_meta["grokbot_shortlist"] = [
-                as_grokbot_candidate(c)
-                for c in grokbot_candidate_items(x_hits, rss_pool, pack, used)
-            ]
         return format_bullets(lines), src, tap_meta
 
     raise RuntimeError(

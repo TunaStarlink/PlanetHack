@@ -140,7 +140,11 @@ def hourly_trigger(tz: ZoneInfo | None = None) -> CronTrigger:
 
 def wire_has_nothing(exc: BaseException) -> bool:
     text = str(exc)
-    return "no event worth a plate" in text or "wire empty" in text
+    return (
+        "no event worth a plate" in text
+        or "wire empty" in text
+        or "nothing queued" in text
+    )
 
 
 async def _job() -> None:

@@ -122,9 +122,17 @@ async def run_generate(
                 f"generation already running: {_current.get('run_id')} "
                 "(pass force=true only if you really mean it)"
             )
+        queued = None
+        if settings.GROKBOT_NEWS_ENABLED and not settings.DRY_RUN:
+            queued = await grokbot_news.take_next()
+            if queued is None:
+                raise grokbot_news.QueueEmpty("nothing queued")
         run_id = art_store.new_run_id()
         styles.reload_styles()
-        style = None if match_story else styles.get_style(style_id, version=version)
+        if queued is not None:
+            style = grokbot_news.style_for_post(queued)
+        else:
+            style = None if match_story else styles.get_style(style_id, version=version)
         started = datetime.now(timezone.utc)
         meta: dict[str, Any] = {
             "run_id": run_id,
@@ -151,6 +159,11 @@ async def run_generate(
             "latency_ms": None,
             "error": None,
         }
+        if queued is not None:
+            meta["headline"] = queued.headline
+            meta["queue_id"] = queued.id
+            meta["grokbot_news"] = "queue"
+            grokbot_news.note_run(queued.id, run_id)
         if style:
             _stamp_style(meta, style)
         art_store.save_run(meta)
@@ -158,7 +171,43 @@ async def run_generate(
 
     try:
         styles.reload_styles()
-        if match_story:
+        grokbot_caption: str | None = None
+        art_direction = ""
+        pass_notes = False
+        if queued is not None:
+            events = events_svc.format_bullets([queued.headline])
+            events_source = "grokbot-queue"
+            source_rows = queued.sources or [
+                {"title": queued.headline, "source": "grokbot-queue", "url": ""}
+            ]
+            events_tap = {
+                "primary_title": queued.headline,
+                "primary_source": source_rows[0].get("source") or "grokbot-queue",
+                "headlines": [
+                    {
+                        "title": row.get("title") or queued.headline,
+                        "source": row.get("source") or "",
+                        "url": row.get("url") or "",
+                    }
+                    for row in source_rows
+                ],
+                "queue_id": queued.id,
+            }
+            style = grokbot_news.style_for_post(queued)
+            _stamp_style(meta, style)
+            meta["events"] = events
+            meta["events_source"] = events_source
+            meta["events_tap"] = events_tap
+            meta["headline"] = queued.headline
+            meta["grokbot_sources"] = queued.sources
+            if queued.written_at:
+                meta["queue_written_at"] = queued.written_at
+            grokbot_caption = queued.caption
+            art_direction = queued.art_direction
+            meta["art_direction"] = art_direction
+            meta["caption"] = grokbot_caption
+            pass_notes = True
+        elif match_story:
             # The story picks the core. A version of that core is the skin.
             events, events_source, events_tap = await events_svc.get_events(
                 run_id=run_id,
@@ -187,64 +236,11 @@ async def run_generate(
             # a style that was chosen before the wire was read.
             if styles.shape_kind(styles.primary_line(events)):
                 style = styles.style_for_story(events)
-        _stamp_style(meta, style)
-        meta["events"] = events
-        meta["events_source"] = events_source
-        meta["events_tap"] = events_tap
-
-        grokbot_caption: str | None = None
-        art_direction = ""
-        pass_notes = False
-        if settings.GROKBOT_NEWS_ENABLED:
-            meta["phase"] = "grokbot_news"
-            meta["updated_at"] = datetime.now(timezone.utc).isoformat()
-            art_store.save_run(meta)
-            _publish_current(meta)
-            outcome = await grokbot_news.resolve(meta, style)
-            if outcome.status != "off":
-                meta["grokbot_news"] = outcome.status
-            if outcome.detail:
-                meta["grokbot_news_detail"] = outcome.detail
-            if outcome.status == "rejected":
-                meta["reject_reason"] = outcome.reject_reason
-                try:
-                    meta["grokbot_retired"] = grokbot_news.retire_rejected_candidates(meta)
-                except Exception:
-                    log.warning(
-                        "retire rejected candidates failed run=%s", run_id, exc_info=True
-                    )
-                meta["status"] = "skipped"
-                meta["phase"] = "done"
-                ended = datetime.now(timezone.utc)
-                meta["latency_ms"] = int((ended - started).total_seconds() * 1000)
-                meta["updated_at"] = ended.isoformat()
-                art_store.save_run(meta)
-                _publish_current(meta)
-                _push_history(meta)
-                return meta
-            if outcome.status == "ready":
-                events = grokbot_news.apply_chosen_story(meta, outcome.chosen_story, events)
-                fitted = grokbot_news.fit_plate_to_story(meta, style, events)
-                if fitted is not style:
-                    style = fitted
-                    _stamp_style(meta, style)
-                    meta["style_chosen"] = {
-                        "style_id": meta.get("style_id"),
-                        "style_label": meta.get("style_label"),
-                        "story_core": style.get("story_core") or style.get("id"),
-                        "news_lane": meta.get("news_lane") or "",
-                    }
-                grokbot_caption = outcome.caption
-                art_direction = outcome.art_direction
-                meta["art_direction"] = art_direction
-                meta["caption"] = grokbot_caption
-                if outcome.sources:
-                    meta["grokbot_sources"] = outcome.sources
-                pass_notes = True
-            elif outcome.status in ("timeout", "fallback"):
-                grokbot_caption = grokbot_news.wire_headline_caption(events)
-                meta["caption"] = grokbot_caption
-                meta["grokbot_fallback"] = True
+        if queued is None:
+            _stamp_style(meta, style)
+            meta["events"] = events
+            meta["events_source"] = events_source
+            meta["events_tap"] = events_tap
 
         meta["phase"] = "art_director"
         meta["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -288,9 +284,9 @@ async def run_generate(
         art_store.save_run(meta, image_bytes=image_bytes)
         _publish_current(meta)
 
-        # 4) Ledger facts (source-only). The X body is the routine caption when one
-        # arrived or the wire headline on fallback. Otherwise craft_tuna_post, which
-        # still runs finish_robot_post and the 480-character cap.
+        # 4) Ledger line from the story. The X body is the queue caption when the
+        # routine supplied one. Otherwise craft_tuna_post, which still runs
+        # finish_robot_post and the 480-character cap.
         stream_slug = await xai_chat.craft_stream_slug(events)
         if grokbot_caption is None:
             caption = await xai_chat.craft_tuna_post(events, style, art_brief)
@@ -307,10 +303,9 @@ async def run_generate(
         art_store.save_run(meta)
         _publish_current(meta)
 
-        # Retire the story this run kept. Flag off, get_events already marked it
-        # and this re-asserts. Flag on, the mark waits until here and follows the
-        # routine's story when that story replaced the app's pick. A rejected run
-        # retires the whole shortlist before it returns, so those stories are not sent again.
+        # Retire the wire story this run kept. A queue plate is already in the
+        # queue ledger; this still records the headline so a later wire run
+        # does not repeat it.
         if not settings.DRY_RUN:
             try:
                 events_svc.mark_run_stories_used(meta, posted=False)

@@ -80,23 +80,12 @@ class Settings(BaseSettings):
     # Ignored while GROKBOT_NEWS_ENABLED is on: the plate waits for a manual Post.
     AUTO_PUBLISH: bool = False
 
-    # Grok Bot routine writes the caption and may pick a different story.
-    # Off: craft_tuna_post / finish_robot_post, unchanged.
+    # Grok Bot queue. Off: the app gathers the wire and writes the caption.
+    # On: a scheduled routine commits queue/*.json on branch grokbot-news.
+    # The app lists that folder once per run and reads one unprocessed file.
     GROKBOT_NEWS_ENABLED: bool = False
-    GROKBOT_NEWS_WEBHOOK_URL: str = ""
-    # Sender key. Sent as Authorization: Bearer <key> unless GROKBOT_NEWS_WEBHOOK_HEADER
-    # names a different header. Never logged.
-    GROKBOT_NEWS_WEBHOOK_KEY: str = ""
-    GROKBOT_NEWS_WEBHOOK_HEADER: str = "Authorization"
-    # Wait before the first caption read, then check slowly. 150 + 10×60 fits in 750.
-    # About 10 GitHub reads per run stays inside the unauthenticated 60/hour limit
-    # at the every-two-hours schedule. Set GITHUB_TOKEN to authenticate those reads.
-    GROKBOT_NEWS_INITIAL_DELAY_SECONDS: int = 150
-    GROKBOT_NEWS_POLL_SECONDS: int = 60
-    GROKBOT_NEWS_MAX_CHECKS: int = 10
-    GROKBOT_NEWS_TIMEOUT_SECONDS: int = 750
-    # Optional. Sent only to the GitHub contents API as Authorization: Bearer.
-    # Empty: those reads stay unauthenticated. Never commit a token.
+    # Optional. Sent only on those GitHub reads as Authorization: Bearer.
+    # Empty: the reads stay unauthenticated. Never commit a token.
     GITHUB_TOKEN: str = ""
 
     # Default art style key from prompts/styles.yaml (Planet Hack series)
