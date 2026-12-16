@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from config import settings
-from services import art_store, events as events_svc, styles, xai_chat, xai_imagine
+from services import art_store, events as events_svc, grokbot_news, styles, xai_imagine
 
 log = logging.getLogger("tuna-starlink.pipeline")
 
@@ -114,7 +114,21 @@ async def run_generate(
     match_story: bool = False,
     version: str | None = None,
 ) -> dict[str, Any]:
+    """One plate from the next queued post for this style. Does not post.
+
+    The Grok routine supplies the headline, the caption, and the plate type.
+    The skin prompt is the picture. The routine's art direction is stored on
+    the run and is not sent to Imagine. The queue file is marked used only
+    after the image is saved.
+    """
     global _current
+    del version
+
+    if match_story or not (style_id or "").strip():
+        raise grokbot_news.QueueEmpty("nothing queued")
+    post = await grokbot_news.next_post(style_id or "")
+    if post is None:
+        raise grokbot_news.QueueEmpty("nothing queued")
 
     async with _lock:
         if _current and _current.get("status") == "running" and not force:
@@ -124,12 +138,12 @@ async def run_generate(
             )
         run_id = art_store.new_run_id()
         styles.reload_styles()
-        style = None if match_story else styles.get_style(style_id, version=version)
+        style = grokbot_news.style_for_post(post)
         started = datetime.now(timezone.utc)
         meta: dict[str, Any] = {
             "run_id": run_id,
             "status": "running",
-            "phase": "events",
+            "phase": "compose",
             "style_id": "",
             "style_label": "",
             "style_hashtag": "",
@@ -140,72 +154,27 @@ async def run_generate(
             "edge_text": settings.EDGE_TEXT,
             "created_at": started.isoformat(),
             "updated_at": started.isoformat(),
-            "events": None,
-            "events_source": None,
-            "events_tap": None,
-            "stream_slug": None,
-            "art_brief": None,
+            "events": post.headline,
+            "events_source": "grokbot-queue",
+            "events_tap": {"source": "grokbot-queue", "sources": post.sources},
+            "stream_slug": post.headline,
+            "art_brief": post.art_direction,
             "art_prompt": None,
-            "caption": None,
+            "caption": post.caption,
+            "post_chars": len(post.caption),
+            "grokbot_id": post.id,
+            "grokbot_sources": post.sources,
             "egress_bytes": 0,
             "latency_ms": None,
             "error": None,
         }
-        if style:
-            _stamp_style(meta, style)
+        _stamp_style(meta, style)
         art_store.save_run(meta)
         _publish_current(meta)
 
     try:
-        styles.reload_styles()
-        if match_story:
-            # The story picks the core. A version of that core is the skin.
-            events, events_source, events_tap = await events_svc.get_events(
-                run_id=run_id,
-                any_lane=True,
-            )
-            style = styles.style_for_story(events)
-            if version:
-                kept_vehicle = style.get("vehicle")
-                kept_shape = style.get("shape")
-                kept_core = style.get("story_core")
-                style = styles.get_style(style["id"], version=version)
-                if kept_vehicle:
-                    style["vehicle"] = kept_vehicle
-                if kept_shape:
-                    style["shape"] = kept_shape
-                if kept_core:
-                    style["story_core"] = kept_core
-        else:
-            style = styles.get_style(style_id, version=version)
-            events, events_source, events_tap = await events_svc.get_events(
-                run_id=run_id,
-                lane=style.get("lane"),
-                style_id=style["id"],
-            )
-            # A robotaxi, Cybercab, or other Tesla shape in the story wins over
-            # a style that was chosen before the wire was read.
-            if styles.shape_kind(styles.primary_line(events)):
-                style = styles.style_for_story(events)
-        _stamp_style(meta, style)
-        meta["events"] = events
-        meta["events_source"] = events_source
-        meta["events_tap"] = events_tap
-        meta["phase"] = "art_director"
-        meta["updated_at"] = datetime.now(timezone.utc).isoformat()
-        art_store.save_run(meta)
-        _publish_current(meta)
-
-        # 2) Classic art director brief (the path that made cooler images)
-        art_brief = await xai_chat.craft_art_brief(events, style)
-        meta["art_brief"] = art_brief
-        meta["phase"] = "compose"
-        meta["updated_at"] = datetime.now(timezone.utc).isoformat()
-        art_store.save_run(meta)
-        _publish_current(meta)
-
-        # 3) Style seed + brief + franchise lock → Imagine
-        art_prompt = styles.build_imagine_prompt(art_brief, style, events)
+        # The skin is the picture. Art direction stays on the run.
+        art_prompt = styles.build_imagine_prompt("", style, post.headline)
         meta["art_prompt"] = art_prompt
         meta["phase"] = "imagine"
         meta["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -218,57 +187,14 @@ async def run_generate(
         meta["egress_bytes"] = img_stats.get("egress_bytes", 0)
         meta["image_model"] = img_stats.get("model")
         meta["image_source"] = img_stats.get("source")
-        meta["phase"] = "stream"
-        meta["updated_at"] = datetime.now(timezone.utc).isoformat()
-        art_store.save_run(meta, image_bytes=image_bytes)
-        _publish_current(meta)
-
-        # 4) Ledger facts (source-only) + Tuna Starlink X body (voice, facts from wire)
-        stream_slug = await xai_chat.craft_stream_slug(events)
-        caption = await xai_chat.craft_tuna_post(events, style, art_brief)
-        meta["stream_slug"] = stream_slug
-        meta["caption"] = caption
-        meta["post_chars"] = len(caption or "")
         meta["phase"] = "done"
         meta["status"] = "complete"
         ended = datetime.now(timezone.utc)
         meta["latency_ms"] = int((ended - started).total_seconds() * 1000)
         meta["updated_at"] = ended.isoformat()
-        art_store.save_run(meta)
+        art_store.save_run(meta, image_bytes=image_bytes)
         _publish_current(meta)
-
-        # Retire wire story for this complete run (X + RSS; durable ledger).
-        # get_events already marks on tap; this re-asserts after success and
-        # covers any path that skipped mid-tap persistence.
-        if not settings.DRY_RUN:
-            try:
-                events_svc.mark_run_stories_used(meta, posted=False)
-            except Exception:
-                log.warning("mark_run_stories_used failed run=%s", run_id, exc_info=True)
-
-        if settings.AUTO_PUBLISH and not settings.DRY_RUN:
-            meta["phase"] = "publish"
-            meta["updated_at"] = datetime.now(timezone.utc).isoformat()
-            art_store.save_run(meta)
-            _publish_current(meta)
-            try:
-                from services import x_publish
-
-                pub = await asyncio.to_thread(x_publish.publish_run, run_id, False)
-                meta["auto_publish"] = {
-                    "ok": True,
-                    "x_url": pub.get("x_url"),
-                    "reply_count": pub.get("reply_count"),
-                }
-            except Exception as e:
-                meta["auto_publish"] = {
-                    "ok": False,
-                    "error": f"{type(e).__name__}: {e}",
-                }
-            meta["phase"] = "done"
-            meta["updated_at"] = datetime.now(timezone.utc).isoformat()
-            art_store.save_run(meta)
-            _publish_current(meta)
+        grokbot_news.mark_done(post.id, run_id)
 
         _push_history(meta)
         return meta

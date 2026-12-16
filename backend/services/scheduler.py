@@ -1,8 +1,8 @@
-"""Plate scheduler — one plate every two hours, America/New_York.
+"""Scheduler shell. It does not generate a plate and it does not post.
 
-Cost: each fire = 1 Imagine image (+ 2 chat calls) + one X post.
-Less than hourly. Peak window, SCHEDULE_CRON, and the daily cap are not applied,
-even when the env still names them.
+News is the Grok routine, hourly from 9:00 through 17:00 America/New_York.
+A plate is the Generate button on one style. The old two-hour trigger remains
+in this file so an old env still loads, and the job it calls is idle.
 """
 
 from __future__ import annotations
@@ -144,72 +144,13 @@ def wire_has_nothing(exc: BaseException) -> bool:
 
 
 async def _job() -> None:
-    from services import pipeline
-    from services import x_publish
+    """The app scheduler does not gather news and does not post.
 
-    global _inflight
-
-    now = datetime.now(_tz())
-    hour = hour_key(now)
-    if _inflight:
-        log.info("skip scheduled run — previous fire still running hour=%s", hour)
-        return
-    if not claim_hour(hour):
-        log.info("skip scheduled run — this hour already fired hour=%s", hour)
-        return
-
-    stats = schedule_day_stats(now)
-    log.info(
-        "scheduled generate starting hour=%s story-led tz=%s day_runs=%s",
-        hour,
-        settings.SCHEDULE_TIMEZONE,
-        stats["runs"],
-    )
-    _inflight = True
-    try:
-        try:
-            meta = await pipeline.run_generate(match_story=True, force=False)
-        except Exception as e:
-            if wire_has_nothing(e):
-                log.info("wire has nothing to draw hour=%s: %s", hour, e)
-            else:
-                log.warning("scheduled generate failed hour=%s: %s", hour, e)
-            return
-
-        n = _record_run(meta.get("run_id"), now)
-        log.info(
-            "scheduled generate complete run=%s style=%s version=%s lane=%s src=%s status=%s day_runs=%s",
-            meta.get("run_id"),
-            meta.get("style_id"),
-            meta.get("style_version"),
-            meta.get("news_lane"),
-            meta.get("events_source"),
-            meta.get("status"),
-            n,
-        )
-        if meta.get("status") != "complete" or settings.DRY_RUN or meta.get("dry_run"):
-            log.info(
-                "not posting hour=%s run=%s status=%s dry_run=%s",
-                hour,
-                meta.get("run_id"),
-                meta.get("status"),
-                settings.DRY_RUN or meta.get("dry_run"),
-            )
-            return
-        run_id = str(meta.get("run_id") or "")
-        try:
-            pub = await asyncio.to_thread(x_publish.publish_run, run_id, False)
-            log.info(
-                "scheduled post run=%s hour=%s x_url=%s plate=%s",
-                run_id,
-                hour,
-                pub.get("x_url"),
-                pub.get("plate_url"),
-            )
-        except Exception as e:
-            log.warning("scheduled publish failed run=%s hour=%s: %s", run_id, hour, e)
-    finally:
-        _inflight = False
+    The Grok routine fills queue/ on grokbot-news. A style's Generate button
+    makes that plate. Posting stays on the Studio button, and nothing here
+    presses it.
+    """
+    log.info("scheduler idle: news comes from the Grok routine, Generate is manual, no post")
 
 
 def start_scheduler() -> AsyncIOScheduler | None:

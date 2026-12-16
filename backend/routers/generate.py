@@ -3,7 +3,7 @@ import asyncio
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 
-from services import pipeline, styles
+from services import grokbot_news, pipeline, styles
 
 router = APIRouter()
 
@@ -28,26 +28,7 @@ async def get_pipeline():
 @router.post("/generate")
 async def generate(body: GenerateRequest, background: BackgroundTasks):
     if body.all_styles:
-        ids = [item["id"] for item in styles.list_styles()]
-        try:
-            batch = await pipeline.start_style_batch(ids, force=body.force)
-        except RuntimeError as e:
-            raise HTTPException(status_code=409, detail=str(e))
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e))
-        if body.wait:
-            await pipeline.wait_batch()
-            return {
-                "started": True,
-                "waited": True,
-                "batch": pipeline.pipeline_status().get("batch"),
-            }
-        return {
-            "started": True,
-            "waited": False,
-            "batch": batch,
-            "message": f"queued {len(ids)} types — one plate each",
-        }
+        raise HTTPException(status_code=400, detail="pick one style")
 
     try:
         styles.get_style(body.style)
@@ -60,6 +41,10 @@ async def generate(body: GenerateRequest, background: BackgroundTasks):
         batch = status.get("batch") or {}
         if batch.get("active") or current.get("status") == "running":
             raise HTTPException(status_code=409, detail="generation already running")
+
+    queued = await grokbot_news.next_post(body.style or "")
+    if queued is None:
+        return {"started": False, "waited": False, "message": "nothing queued"}
 
     if body.wait:
         try:

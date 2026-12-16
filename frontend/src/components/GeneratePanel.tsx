@@ -80,7 +80,7 @@ export function GeneratePanel({ onStarted }: { onStarted?: () => void }) {
             One plate for every type.
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted font-mono leading-relaxed">
-            Each type has its own Generate. The last picture stays until that plate lands.
+            Each type's Generate takes the next queued story for that plate. An empty queue does nothing.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

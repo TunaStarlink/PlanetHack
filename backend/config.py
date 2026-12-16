@@ -63,11 +63,9 @@ class Settings(BaseSettings):
     # Dry run: fake events + placeholder PNG, zero API spend
     DRY_RUN: bool = False
 
-    # Scheduler: one plate at minute 0 of every second hour, America/New_York.
-    # OFF by default — no unattended fires until SCHEDULE_ENABLED=true.
-    # The job uses plate_trigger (every 2 hours). It does not read SCHEDULE_CRON,
-    # the peak window, the interval, or the daily cap. Those fields stay so an
-    # old env still loads.
+    # Scheduler stays off. When it is on, the job does not generate and does not
+    # post. News is the Grok routine (hourly 9–5 ET). A plate is a manual Generate.
+    # The old cron fields stay so an old env still loads.
     SCHEDULE_CRON: str = "0 */2 * * *"
     SCHEDULE_TIMEZONE: str = "America/New_York"
     SCHEDULE_INTERVAL_MINUTES: int = 120
@@ -76,7 +74,7 @@ class Settings(BaseSettings):
     SCHEDULE_MAX_RUNS_PER_DAY: int = 24
     SCHEDULE_ENABLED: bool = False
 
-    # After a successful generate (manual), post to X automatically when true.
+    # Unused. Generate does not post. The Studio Post button is the only way onto X.
     AUTO_PUBLISH: bool = False
 
     # Default art style key from prompts/styles.yaml (Planet Hack series)
