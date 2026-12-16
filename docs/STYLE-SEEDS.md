@@ -12,16 +12,9 @@ Anyone can add or share a style by pasting a YAML block. No code change required
 
 ## Mental model
 
-Each run builds the Imagine prompt like this:
+The picture is that skin's `prompt_seed`, plus one object line taken from the wire. The art-director shot is stored on the run and does not join the prompt.
 
-```text
-[prompt_seed]          ← your style's visual DNA (strong first words)
-[art_brief]            ← Grok art director (news → structured CAMERA/HERO/…)
-[shared_lock]          ← series-wide HARD RULES (same for every style)
-```
-
-You mostly author **`prompt_seed`** + **`art_director_notes`**.  
-`shared_lock` under `series:` keeps the whole franchise on-brand (3D cyberspace, palette, no logos/text).
+You mostly author **`prompt_seed`** and **`art_director_notes`**.
 
 ---
 
@@ -149,5 +142,4 @@ Studio: pick the style in the dropdown → **Run Planet Hack**.
 ## Related
 
 - `backend/prompts/styles.yaml` — live styles  
-- `docs/CREATIVE-BRIEF.md` — series lock  
-- `docs/BEELINK-INSTALL.md` — deploy  
+- `docs/DEPLOY-ACTIONS.md` — local and public deploys  

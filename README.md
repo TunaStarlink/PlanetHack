@@ -203,13 +203,10 @@ DRY_RUN=1 ART_STORAGE_PATH=./art python worker/run_once.py --style data-tunnel
 
 | Doc | |
 |---|---|
-| [`docs/BEELINK-INSTALL.md`](docs/BEELINK-INSTALL.md) | Beelink / Starlink install |
+| [`docs/BEELINK-INSTALL.md`](docs/BEELINK-INSTALL.md) | Studio install |
+| [`docs/DEPLOY-ACTIONS.md`](docs/DEPLOY-ACTIONS.md) | Local and public deploys |
+| [`docs/BACKUP.md`](docs/BACKUP.md) | Backup and restore |
 | [`docs/STYLE-SEEDS.md`](docs/STYLE-SEEDS.md) | Add / share style seeds |
-| [`docs/CREATIVE-BRIEF.md`](docs/CREATIVE-BRIEF.md) | Series look |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Topology |
-| [`docs/DEPLOY-STRIKELIST.md`](docs/DEPLOY-STRIKELIST.md) | Deploy checklist |
-| [`docs/BACKUP.md`](docs/BACKUP.md) | Droplet backup and restore |
-| [`docs/SESSION-2-PLAN.md`](docs/SESSION-2-PLAN.md) | Session 2 decisions |
 | [`GROK.md`](GROK.md) | Agent rules |
 
 ---
