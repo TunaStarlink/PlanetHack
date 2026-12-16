@@ -88,8 +88,16 @@ class Settings(BaseSettings):
     # names a different header. Never logged.
     GROKBOT_NEWS_WEBHOOK_KEY: str = ""
     GROKBOT_NEWS_WEBHOOK_HEADER: str = "Authorization"
-    GROKBOT_NEWS_POLL_SECONDS: int = 15
-    GROKBOT_NEWS_TIMEOUT_SECONDS: int = 600
+    # Wait before the first caption read, then check slowly. 150 + 10×60 fits in 750.
+    # About 10 GitHub reads per run stays inside the unauthenticated 60/hour limit
+    # at the every-two-hours schedule. Set GITHUB_TOKEN to authenticate those reads.
+    GROKBOT_NEWS_INITIAL_DELAY_SECONDS: int = 150
+    GROKBOT_NEWS_POLL_SECONDS: int = 60
+    GROKBOT_NEWS_MAX_CHECKS: int = 10
+    GROKBOT_NEWS_TIMEOUT_SECONDS: int = 750
+    # Optional. Sent only to the GitHub contents API as Authorization: Bearer.
+    # Empty: those reads stay unauthenticated. Never commit a token.
+    GITHUB_TOKEN: str = ""
 
     # Default art style key from prompts/styles.yaml (Planet Hack series)
     DEFAULT_STYLE: str = "data-tunnel"

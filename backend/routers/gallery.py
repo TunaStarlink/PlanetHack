@@ -35,6 +35,8 @@ async def list_gallery(limit: int = 0):
                 "has_field": art_store.field_path(m["run_id"]).is_file() if m.get("run_id") else False,
                 "raster_mode": m.get("raster_mode"),
                 "error": m.get("error"),
+                "reject_reason": m.get("reject_reason") or "",
+                "grokbot_news": m.get("grokbot_news") or "",
             }
         )
     return {"runs": out, "count": len(out)}

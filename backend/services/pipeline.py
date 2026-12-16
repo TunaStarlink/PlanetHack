@@ -207,6 +207,12 @@ async def run_generate(
                 meta["grokbot_news_detail"] = outcome.detail
             if outcome.status == "rejected":
                 meta["reject_reason"] = outcome.reject_reason
+                try:
+                    meta["grokbot_retired"] = grokbot_news.retire_rejected_candidates(meta)
+                except Exception:
+                    log.warning(
+                        "retire rejected candidates failed run=%s", run_id, exc_info=True
+                    )
                 meta["status"] = "skipped"
                 meta["phase"] = "done"
                 ended = datetime.now(timezone.utc)
@@ -218,6 +224,16 @@ async def run_generate(
                 return meta
             if outcome.status == "ready":
                 events = grokbot_news.apply_chosen_story(meta, outcome.chosen_story, events)
+                fitted = grokbot_news.fit_plate_to_story(meta, style, events)
+                if fitted is not style:
+                    style = fitted
+                    _stamp_style(meta, style)
+                    meta["style_chosen"] = {
+                        "style_id": meta.get("style_id"),
+                        "style_label": meta.get("style_label"),
+                        "story_core": style.get("story_core") or style.get("id"),
+                        "news_lane": meta.get("news_lane") or "",
+                    }
                 grokbot_caption = outcome.caption
                 art_direction = outcome.art_direction
                 meta["art_direction"] = art_direction
@@ -294,7 +310,7 @@ async def run_generate(
         # Retire the story this run kept. Flag off, get_events already marked it
         # and this re-asserts. Flag on, the mark waits until here and follows the
         # routine's story when that story replaced the app's pick. A rejected run
-        # returns before this, so those candidates stay unused.
+        # retires the whole shortlist before it returns, so those stories are not sent again.
         if not settings.DRY_RUN:
             try:
                 events_svc.mark_run_stories_used(meta, posted=False)

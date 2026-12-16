@@ -55,6 +55,8 @@ export type GalleryRun = {
   has_field?: boolean;
   raster_mode?: string;
   error?: string;
+  reject_reason?: string;
+  grokbot_news?: string;
 };
 
 export type PipelineStatus = {

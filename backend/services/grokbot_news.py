@@ -1,7 +1,10 @@
 """Grok Bot news caption.
 
 When GROKBOT_NEWS_ENABLED is on, a generation run posts its story shortlist to the
-routine webhook, then waits for captions/<run_id>.json on branch grokbot-news.
+routine webhook, then reads captions/<run_id>.json on branch grokbot-news.
+The first read waits GROKBOT_NEWS_INITIAL_DELAY_SECONDS (default 150), then one
+read every GROKBOT_NEWS_POLL_SECONDS (default 60), at most GROKBOT_NEWS_MAX_CHECKS
+times (default 10), and never past GROKBOT_NEWS_TIMEOUT_SECONDS (default 750).
 The routine picks the story and writes the caption before the art director runs.
 
 The webhook header is the one the routine panel copies: Authorization: Bearer <key>
@@ -143,8 +146,19 @@ def build_payload(meta: dict[str, Any], style: dict[str, Any]) -> dict[str, Any]
     }
 
 
+def github_token() -> str:
+    """Optional token for caption reads. Empty means those reads stay unauthenticated."""
+    token = (settings.GITHUB_TOKEN or "").strip()
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
+    return token
+
+
 def caption_fetch_spec(run_id: str) -> tuple[str, dict[str, str], dict[str, str]]:
-    """GitHub contents API for one caption file. No cache validators, so a miss is not stored as a hit."""
+    """GitHub contents API for one caption file. No cache validators, so a miss is not stored as a hit.
+
+    Authorization is set only when GITHUB_TOKEN is set. The webhook key is a different secret.
+    """
     url = f"https://api.github.com/repos/{REPO}/contents/captions/{run_id}.json"
     params = {"ref": BRANCH}
     headers = {
@@ -153,6 +167,9 @@ def caption_fetch_spec(run_id: str) -> tuple[str, dict[str, str], dict[str, str]
         "Pragma": "no-cache",
         "User-Agent": "PlanetHack/grokbot-news",
     }
+    token = github_token()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     return url, params, headers
 
 
@@ -271,6 +288,58 @@ def apply_chosen_story(meta: dict[str, Any], chosen: str, events: str) -> str:
     return updated
 
 
+def retire_rejected_candidates(meta: dict[str, Any]) -> int:
+    """Mark every story sent in this run's shortlist used, so the next run does not send it."""
+    from services.events import mark_stories_used
+
+    tap = meta.get("events_tap") or {}
+    rows: list[dict[str, Any]] = []
+    for item in tap.get("grokbot_shortlist") or []:
+        if isinstance(item, dict) and (item.get("id") or item.get("title") or item.get("text")):
+            rows.append(item)
+    if not rows:
+        title = str(tap.get("primary_title") or "").strip()
+        ids = [str(i) for i in (tap.get("item_ids") or []) if i]
+        if title or ids:
+            rows.append(
+                {
+                    "id": ids[0] if ids else "",
+                    "title": title,
+                    "source": tap.get("primary_source") or "",
+                }
+            )
+    if not rows:
+        return 0
+    mark_stories_used(rows, run_id=str(meta.get("run_id") or "") or None, posted=False)
+    return len(rows)
+
+
+def fit_plate_to_story(meta: dict[str, Any], style: dict[str, Any], events: str) -> dict[str, Any]:
+    """Pick the plate again when the chosen story belongs to a different core.
+
+    The same object is returned when the story still fits this plate. The caller
+    stamps the new style and keeps style_original, which this records.
+    """
+    from services.styles import core_for_story, primary_line, style_for_story
+
+    chosen = str(meta.get("chosen_story") or "").strip()
+    text = primary_line(events) or chosen
+    if not text:
+        return style
+    wanted = core_for_story(text)
+    current = str(style.get("story_core") or style.get("id") or "")
+    if not wanted or wanted == current:
+        return style
+    meta["style_original"] = {
+        "style_id": style.get("id"),
+        "style_label": style.get("label"),
+        "story_core": current,
+        "news_lane": style.get("lane") or "",
+    }
+    meta["style_repick"] = True
+    return style_for_story(events or chosen)
+
+
 def wire_headline_caption(events: str) -> str:
     from services.xai_chat import _primary_wire, article_from_wire
 
@@ -298,18 +367,61 @@ async def fetch_caption(run_id: str) -> tuple[int, str]:
     return resp.status_code, resp.text
 
 
-async def poll_caption(run_id: str) -> PollResult:
+async def poll_caption(
+    run_id: str,
+    *,
+    sleep: Any = None,
+    monotonic: Any = None,
+) -> PollResult:
+    """A few caption reads, not a tight loop.
+
+    Wait the initial delay, then read once per interval, stopping at max checks
+    or at the timeout, whichever comes first. sleep and monotonic are injected
+    by tests; production uses asyncio.sleep and time.monotonic.
+    """
     if not _RUN_ID.fullmatch(run_id or ""):
         return PollResult(kind="invalid")
-    timeout = max(0, int(settings.GROKBOT_NEWS_TIMEOUT_SECONDS or 0))
+    pause = sleep or asyncio.sleep
+    now = monotonic or time.monotonic
+    initial = max(0, int(settings.GROKBOT_NEWS_INITIAL_DELAY_SECONDS or 0))
     interval = max(0, int(settings.GROKBOT_NEWS_POLL_SECONDS or 0))
-    deadline = time.monotonic() + timeout
-    while True:
+    timeout = max(0, int(settings.GROKBOT_NEWS_TIMEOUT_SECONDS or 0))
+    max_checks = max(1, int(settings.GROKBOT_NEWS_MAX_CHECKS or 1))
+    deadline = now() + timeout
+    log.info(
+        "grokbot news poll run=%s wait=%ss every=%ss checks=%s timeout=%ss",
+        run_id,
+        initial,
+        interval,
+        max_checks,
+        timeout,
+    )
+
+    async def _wait(seconds: float) -> bool:
+        remaining = deadline - now()
+        if remaining <= 0:
+            return False
+        step = min(seconds, remaining) if seconds > 0 else 0
+        if step > 0:
+            await pause(step)
+        return now() < deadline
+
+    if initial > 0 and not await _wait(initial):
+        return PollResult(kind="timeout")
+
+    checks = 0
+    while checks < max_checks:
+        if now() >= deadline:
+            return PollResult(kind="timeout")
+        checks += 1
         try:
             status, body = await fetch_caption(run_id)
         except Exception as exc:
             log.warning(
-                "grokbot news poll failed run=%s err=%s", run_id, type(exc).__name__
+                "grokbot news poll failed run=%s check=%s err=%s",
+                run_id,
+                checks,
+                type(exc).__name__,
             )
             status, body = 0, ""
         if status == 200:
@@ -317,9 +429,11 @@ async def poll_caption(run_id: str) -> PollResult:
             if parsed is None:
                 return PollResult(kind="invalid")
             return PollResult(kind="ok", data=parsed)
-        if time.monotonic() >= deadline:
+        if checks >= max_checks:
             return PollResult(kind="timeout")
-        await asyncio.sleep(interval if interval > 0 else 0.05)
+        if not await _wait(interval):
+            return PollResult(kind="timeout")
+    return PollResult(kind="timeout")
 
 
 async def resolve(meta: dict[str, Any], style: dict[str, Any]) -> NewsOutcome:

@@ -297,8 +297,13 @@ export function Gallery({ refreshKey = 0 }: { refreshKey?: number }) {
                   loading="lazy"
                 />
               ) : (
-                <div className="h-full w-full flex items-center justify-center text-muted text-xs p-2">
-                  {r.status}
+                <div className="h-full w-full flex flex-col items-center justify-center text-muted text-xs p-2 text-center">
+                  <span className="uppercase tracking-wide">{r.status}</span>
+                  {r.status === "skipped" && r.reject_reason && (
+                    <span className="mt-1 line-clamp-4 text-[10px] leading-snug text-white/75">
+                      {r.reject_reason}
+                    </span>
+                  )}
                 </div>
               )}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-8">
@@ -379,6 +384,11 @@ export function Gallery({ refreshKey = 0 }: { refreshKey?: number }) {
               </div>
 
               <div className="space-y-3">
+                {detail?.reject_reason != null && String(detail.reject_reason) !== "" && (
+                  <p className="text-sm text-bad border border-bad/40 rounded p-3">
+                    Skipped: {String(detail.reject_reason)}
+                  </p>
+                )}
                 {postBody && (
                   <div>
                     <div className="text-xs text-muted mb-1">

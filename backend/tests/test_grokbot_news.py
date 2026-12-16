@@ -123,8 +123,11 @@ class Contract(unittest.TestCase):
         fields = Settings.model_fields
         self.assertIs(fields["GROKBOT_NEWS_ENABLED"].default, False)
         self.assertEqual(fields["GROKBOT_NEWS_WEBHOOK_HEADER"].default, "Authorization")
-        self.assertEqual(fields["GROKBOT_NEWS_POLL_SECONDS"].default, 15)
-        self.assertEqual(fields["GROKBOT_NEWS_TIMEOUT_SECONDS"].default, 600)
+        self.assertEqual(fields["GROKBOT_NEWS_INITIAL_DELAY_SECONDS"].default, 150)
+        self.assertEqual(fields["GROKBOT_NEWS_POLL_SECONDS"].default, 60)
+        self.assertEqual(fields["GROKBOT_NEWS_MAX_CHECKS"].default, 10)
+        self.assertEqual(fields["GROKBOT_NEWS_TIMEOUT_SECONDS"].default, 750)
+        self.assertEqual(fields["GITHUB_TOKEN"].default, "")
         self.assertEqual(fields["GROKBOT_NEWS_WEBHOOK_URL"].default, "")
         self.assertEqual(fields["GROKBOT_NEWS_WEBHOOK_KEY"].default, "")
 
@@ -379,8 +382,10 @@ class GeneratePaths(unittest.TestCase):
             mock.patch.object(settings, "GROKBOT_NEWS_WEBHOOK_URL", "https://hooks.example.test/hook"),
             mock.patch.object(settings, "GROKBOT_NEWS_WEBHOOK_KEY", SECRET),
             mock.patch.object(settings, "GROKBOT_NEWS_WEBHOOK_HEADER", "Authorization"),
+            mock.patch.object(settings, "GROKBOT_NEWS_INITIAL_DELAY_SECONDS", 0),
             mock.patch.object(settings, "GROKBOT_NEWS_POLL_SECONDS", 0),
-            mock.patch.object(settings, "GROKBOT_NEWS_TIMEOUT_SECONDS", 0),
+            mock.patch.object(settings, "GROKBOT_NEWS_MAX_CHECKS", 4),
+            mock.patch.object(settings, "GROKBOT_NEWS_TIMEOUT_SECONDS", 30),
             mock.patch.object(settings, "X_SEARCH_ENABLED", False),
             mock.patch.object(events, "get_events", self._fake_events),
             mock.patch.object(xai_chat, "_xai_chat", self._fake_chat),
@@ -487,6 +492,11 @@ class GeneratePaths(unittest.TestCase):
         self.assertGreaterEqual(len(self.payloads[0]["candidates"]), 2)
         self.assertEqual(set(self.payloads[0]["candidates"][0]), {"title", "text", "source", "url", "published", "lane"})
         self.assertEqual(self.payloads[0]["style_id"], "data-space")
+        self.assertEqual(meta["style_original"]["style_id"], "data-space")
+        self.assertEqual(meta["style_id"], "rootkit-city")
+        self.assertEqual(meta["style_label"], "Rootkit City")
+        self.assertEqual(meta["style_chosen"]["style_id"], "rootkit-city")
+        self.assertEqual(meta["news_lane"], "gpu")
         self.assertEqual(len(self.images), 1)
         self.assertEqual(self.published, [])
         self.assertFalse(pipeline.pipeline_status()["auto_publish"])
@@ -523,11 +533,19 @@ class GeneratePaths(unittest.TestCase):
         self.assertEqual(xai_chat.finish_robot_post.call_count, 0)
         self.assertEqual(len(self.payloads), 1)
         self.assertEqual(len(self.fetches), 1)
+        self.assertEqual(meta["grokbot_retired"], 2)
+        self.assertTrue(events._is_story_used({"id": "story-1", "title": APP_STORY}))
+        self.assertTrue(
+            events._is_story_used(
+                {"id": "story-2", "title": "NVIDIA Blackwell GPU is now available", "text": CHOSEN}
+            )
+        )
         self.assertFalse((Path(self.tmp.name) / meta["run_id"] / "art.png").exists())
 
     def test_timeout_falls_back_to_the_wire_headline_and_still_draws(self) -> None:
         settings.GROKBOT_NEWS_ENABLED = True
         settings.AUTO_PUBLISH = True
+        settings.GROKBOT_NEWS_MAX_CHECKS = 1
         meta = self._run()
         expected = article_from_wire(_primary_wire(EVENTS))
         self.assertEqual(meta["grokbot_news"], "timeout")
@@ -718,6 +736,202 @@ class ManualPostStillWorks(unittest.TestCase):
         )
         self.assertNotIn("http", calls[1][1]["json"]["text"])
         self.assertGreater(len(calls[1][1]["json"]["text"]), POST_TARGET_MAX)
+
+
+class RejectedNotResent(unittest.TestCase):
+    def test_a_second_gather_drops_the_rejected_shortlist(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        now = datetime.now(timezone.utc).isoformat()
+
+        def story(i: int, title: str) -> dict:
+            return {
+                "id": f"id-{i}",
+                "title": title,
+                "line": title,
+                "summary": title,
+                "source": "gnews-spacex",
+                "lane": "space",
+                "link": f"https://news.example/{i}",
+                "published_at": now,
+                "published": now,
+                "score": 50,
+            }
+
+        first = [
+            story(1, "SpaceX Starship launched from Starbase before dawn today."),
+            story(2, "Falcon 9 deployed a Starlink group from the California coast."),
+        ]
+        fresh = story(3, "SpaceX booster landed at Cape Canaveral after the orbital flight.")
+        stream = {"items": list(first), "taps": 0, "schema": "cool-tech-v2"}
+
+        async def ingest(force: bool = False):
+            return {"cached": False, "new": len(stream["items"])}
+
+        with (
+            mock.patch.object(settings, "ART_STORAGE_PATH", tmp.name),
+            mock.patch.object(settings, "DRY_RUN", False),
+            mock.patch.object(settings, "GROKBOT_NEWS_ENABLED", True),
+            mock.patch.object(settings, "X_SEARCH_ENABLED", False),
+            mock.patch.object(events, "ingest_feeds", side_effect=ingest),
+            mock.patch.object(events, "_load_stream", return_value=stream),
+        ):
+            _text, _src, tap = asyncio.run(events.get_events(run_id="rej1", lane="space"))
+            sent = [row["title"] for row in tap["grokbot_shortlist"]]
+            self.assertGreaterEqual(len(sent), 2)
+            n = grokbot_news.retire_rejected_candidates(
+                {"run_id": "rej1", "events_tap": tap}
+            )
+            self.assertEqual(n, len(sent))
+            stream["items"] = list(first) + [fresh]
+            _text2, _src2, tap2 = asyncio.run(events.get_events(run_id="rej2", lane="space"))
+        again = [row["title"] for row in tap2["grokbot_shortlist"]]
+        for title in sent:
+            self.assertNotIn(title, again)
+        self.assertIn(fresh["title"], again)
+
+
+class PollSchedule(unittest.TestCase):
+    def _clock(self):
+        state = {"t": 1000.0}
+        sleeps: list[float] = []
+
+        def now() -> float:
+            return state["t"]
+
+        async def pause(seconds: float) -> None:
+            sleeps.append(seconds)
+            state["t"] += float(seconds)
+
+        return now, pause, sleeps
+
+    def _run(self, *, fetch, initial, interval, checks, timeout):
+        now, pause, sleeps = self._clock()
+
+        async def go():
+            return await grokbot_news.poll_caption(
+                "20261216_010101",
+                sleep=pause,
+                monotonic=now,
+            )
+
+        with (
+            mock.patch.object(settings, "GROKBOT_NEWS_INITIAL_DELAY_SECONDS", initial),
+            mock.patch.object(settings, "GROKBOT_NEWS_POLL_SECONDS", interval),
+            mock.patch.object(settings, "GROKBOT_NEWS_MAX_CHECKS", checks),
+            mock.patch.object(settings, "GROKBOT_NEWS_TIMEOUT_SECONDS", timeout),
+            mock.patch.object(grokbot_news, "fetch_caption", fetch),
+        ):
+            result = asyncio.run(go())
+        return result, sleeps
+
+    def test_first_check_waits_then_the_interval_stops_at_the_cap(self) -> None:
+        fetches: list[float] = []
+
+        async def fetch(run_id: str):
+            fetches.append(1)
+            return 404, ""
+
+        result, sleeps = self._run(
+            fetch=fetch, initial=150, interval=60, checks=10, timeout=750
+        )
+        self.assertEqual(result.kind, "timeout")
+        self.assertEqual(sleeps, [150, *([60] * 9)])
+        self.assertEqual(len(fetches), 10)
+
+    def test_a_ready_file_on_the_first_check_does_not_poll_again(self) -> None:
+        fetches: list[int] = []
+
+        async def fetch(run_id: str):
+            fetches.append(1)
+            return _ready_body(run_id)
+
+        result, sleeps = self._run(
+            fetch=fetch, initial=150, interval=60, checks=10, timeout=750
+        )
+        self.assertEqual(result.kind, "ok")
+        assert result.data is not None
+        self.assertEqual(result.data["caption"], READY_CAPTION)
+        self.assertEqual(sleeps, [150])
+        self.assertEqual(fetches, [1])
+
+    def test_the_timeout_stops_the_cap_early(self) -> None:
+        fetches: list[int] = []
+
+        async def fetch(run_id: str):
+            fetches.append(1)
+            return 404, ""
+
+        result, sleeps = self._run(
+            fetch=fetch, initial=150, interval=60, checks=10, timeout=200
+        )
+        self.assertEqual(result.kind, "timeout")
+        self.assertEqual(sleeps, [150, 50])
+        self.assertEqual(fetches, [1])
+
+
+class GithubToken(unittest.TestCase):
+    def test_token_header_is_sent_only_when_set(self) -> None:
+        seen: list[str | None] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.headers.get("authorization"))
+            return httpx.Response(404, text="missing")
+
+        transport = httpx.MockTransport(handler)
+        real = httpx.AsyncClient
+
+        def factory(*args, **kwargs):
+            kwargs["transport"] = transport
+            return real(*args, **kwargs)
+
+        with mock.patch.object(httpx, "AsyncClient", factory):
+            with mock.patch.object(settings, "GITHUB_TOKEN", ""):
+                _url, _params, headers = caption_fetch_spec("20261216_010101")
+                self.assertNotIn("Authorization", headers)
+                asyncio.run(grokbot_news.fetch_caption("20261216_010101"))
+            with mock.patch.object(settings, "GITHUB_TOKEN", "ghp_example"):
+                _url, _params, headers = caption_fetch_spec("20261216_010101")
+                self.assertEqual(headers["Authorization"], "Bearer ghp_example")
+                asyncio.run(grokbot_news.fetch_caption("20261216_010101"))
+            with mock.patch.object(settings, "GITHUB_TOKEN", "Bearer ghp_example"):
+                _url, _params, headers = caption_fetch_spec("20261216_010101")
+                self.assertEqual(headers["Authorization"], "Bearer ghp_example")
+        self.assertEqual(seen, [None, "Bearer ghp_example"])
+
+
+class GalleryRejectReason(unittest.TestCase):
+    def test_the_list_payload_includes_the_skip_reason(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        from routers.gallery import list_gallery
+        from services import art_store
+
+        meta = {
+            "run_id": "20261216_010101",
+            "status": "skipped",
+            "reject_reason": "every candidate is an ad",
+            "grokbot_news": "rejected",
+            "style_id": "data-space",
+            "style_label": "Data Space",
+        }
+        with mock.patch.object(settings, "ART_STORAGE_PATH", tmp.name):
+            art_store.save_run(meta)
+            payload = asyncio.run(list_gallery())
+        row = payload["runs"][0]
+        self.assertEqual(row["status"], "skipped")
+        self.assertEqual(row["reject_reason"], "every candidate is an ad")
+        self.assertEqual(row["grokbot_news"], "rejected")
+        self.assertFalse(row["has_image"])
+
+
+class PlateFollowsStory(unittest.TestCase):
+    def test_same_core_keeps_the_plate(self) -> None:
+        style = {"id": "data-space", "label": "Data Space", "lane": "space"}
+        meta = {"chosen_story": APP_STORY, "events": EVENTS}
+        fitted = grokbot_news.fit_plate_to_story(meta, style, EVENTS)
+        self.assertIs(fitted, style)
+        self.assertNotIn("style_original", meta)
 
 
 if __name__ == "__main__":
