@@ -62,8 +62,10 @@ XAI_IMAGE_RESOLUTION=1k
 DEFAULT_STYLE=data-tunnel
 EVENTS_SOURCE=stream
 
-# Cost control — manual generate; optional auto-post after success
+# SCHEDULE_ENABLED stays false. true posts every 2 hours with no click.
+# A site deploy does not set it. See docs/DEPLOY-ACTIONS.md.
 SCHEDULE_ENABLED=false
+# After a Generate someone started. Does not arm the timer.
 AUTO_PUBLISH=true
 X_SEARCH_ENABLED=false
 
@@ -197,9 +199,9 @@ Starlink tip: each run downloads **one image** (~0.5 MB). No model weights over 
 
 | Env | Meaning |
 |---|---|
-| `SCHEDULE_ENABLED=false` | Default — manual Generate only (cost control) |
-| `SCHEDULE_ENABLED=true` | Optional in-process peak schedule |
-| `AUTO_PUBLISH=true` | After successful generate → X main post |
+| `SCHEDULE_ENABLED=false` | Required. The unit may serve the Studio. It does not generate or post on a timer. A site deploy does not change this. |
+| `SCHEDULE_ENABLED=true` | Unattended. Minute 0 of every second hour the process generates a plate and posts it to `X_ACCOUNT_HANDLE`. `AUTO_PUBLISH` does not gate this. Do not set it to deploy the site. Steven has to ask for it. |
+| `AUTO_PUBLISH=true` | After a Generate someone started, also post. It does not start the timer. |
 
 **Cost ballpark (cheap Imagine model):**
 

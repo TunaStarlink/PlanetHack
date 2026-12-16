@@ -29,6 +29,8 @@ if command -v fuser >/dev/null 2>&1; then
   sleep 1
 fi
 
+# Restart serves the Studio. SCHEDULE_ENABLED must be false in backend/.env.local.
+# true means this restart posts every 2 hours. Do not restart then. Ask Steven.
 systemctl --user daemon-reload
 systemctl --user enable tuna-starlink.service
 systemctl --user restart tuna-starlink.service

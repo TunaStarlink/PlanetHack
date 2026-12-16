@@ -93,7 +93,7 @@ make install-public    # pnpm install
 make public            # http://127.0.0.1:5175
 ```
 
-A push to `local` publishes this Studio onto `~/PlanetHack` and restarts `tuna-starlink.service` at http://127.0.0.1:8010/. A push to `main` publishes the public page to the droplet. `make frontend` stays the Vite preview on port 5174.
+A push to `local` publishes this Studio onto `~/PlanetHack` and restarts `tuna-starlink.service` at http://127.0.0.1:8010/. A push to `main` publishes the public page to the droplet. Neither one turns posting on. `SCHEDULE_ENABLED` stays `false`; if it is `true`, do not restart the unit. [`docs/DEPLOY-ACTIONS.md`](docs/DEPLOY-ACTIONS.md). `make frontend` stays the Vite preview on port 5174.
 
 A live box is refreshed with `scripts/sync-public-site.sh`. It reads `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`), which is not committed. `ui` copies the built page. `plate` copies one plate's feed and image. It does not change Caddy or compose. A push to `main` does the same `ui` copy from GitHub Actions ([`docs/DEPLOY-ACTIONS.md`](docs/DEPLOY-ACTIONS.md)). That workflow also leaves Caddy and compose alone.
 
@@ -134,13 +134,11 @@ EDGE_TEXT=xai
 LEMONADE_URL=http://127.0.0.1:13305
 LEMONADE_MODEL=Qwen3-4B-GGUF
 
-# --- scheduler OFF — you trigger generate; optional auto-post after ---
+# SCHEDULE_ENABLED stays false. true posts every 2 hours with no click.
+# A site deploy does not set it. See docs/DEPLOY-ACTIONS.md.
 SCHEDULE_ENABLED=false
+# After a Generate someone started. Does not arm the timer.
 AUTO_PUBLISH=true
-# Optional if you re-enable scheduler later:
-# SCHEDULE_INTERVAL_MINUTES=40
-# SCHEDULE_MAX_RUNS_PER_DAY=5
-# SCHEDULE_TIMEZONE=America/New_York
 
 # --- X posting account ---
 # post+media only by default; search is X_SEARCH_ENABLED (off).
@@ -176,7 +174,7 @@ EVENTS_SOURCE=stream
 X_SEARCH_ENABLED=false
 ```
 
-No background fires. Click **Generate** when you want a piece; with `AUTO_PUBLISH` it posts after success. No X search. **~$0.05–0.07 xAI per intentional generate** (quality Imagine dominates; set `XAI_IMAGE_MODEL=grok-imagine-image` for ~$0.02 cheap runs).
+No background fires while `SCHEDULE_ENABLED` is false. Leave it false. A site deploy does not turn it on. Click **Generate** when you want a piece; with `AUTO_PUBLISH` it posts after that click. No X search. **~$0.05–0.07 xAI per intentional generate** (quality Imagine dominates; set `XAI_IMAGE_MODEL=grok-imagine-image` for ~$0.02 cheap runs).
 
 ---
 

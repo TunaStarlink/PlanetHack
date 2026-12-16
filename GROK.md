@@ -33,6 +33,6 @@ make frontend         # http://127.0.0.1:5174
 
 ## Deploy
 
-A push to `local` publishes the Studio and restarts `tuna-starlink.service`. A push to `main` publishes the public page to the droplet. See `docs/DEPLOY-ACTIONS.md`.
+A push to `local` publishes the Studio and restarts `tuna-starlink.service`. A push to `main` publishes the public page to the droplet. Neither deploy turns posting on. `SCHEDULE_ENABLED` in `backend/.env.local` stays `false`. `true` makes that restart post a plate every two hours, and `AUTO_PUBLISH` does not stop it. If the flag is `true`, do not restart the unit. Ask Steven. See `docs/DEPLOY-ACTIONS.md`.
 
 Real image: `XAI_API_KEY` + `DRY_RUN=false` in `backend/.env.local`.
