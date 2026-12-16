@@ -1,0 +1,96 @@
+# Deploys the public Planet Hack television to the planethack.space droplet
+# when main changes. Manual runs: Actions tab, "Deploy public site", Run workflow.
+#
+# Secrets (repo Settings > Secrets and variables > Actions):
+#   DROPLET_HOST        droplet IP or hostname
+#   DROPLET_SSH_KEY     private half of the deploy key whose public half is in
+#                       root's authorized_keys on the droplet
+#   DROPLET_KNOWN_HOSTS the droplet's host key line(s), from ssh-keyscan
+#
+# Until those secrets exist the job builds and then stops with a notice,
+# without touching the droplet.
+name: Deploy public site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-public
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: rsync
+        run: command -v rsync || (sudo apt-get update -qq && sudo apt-get install -y -qq rsync)
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: public/pnpm-lock.yaml
+
+      - name: Build the television
+        working-directory: public
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Check deploy secrets
+        id: secrets
+        run: |
+          if [ -z "$DROPLET_HOST" ]; then
+            echo "::notice::DROPLET_HOST is not set, so nothing was deployed. See docs/DEPLOY-ACTIONS.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up SSH
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          DROPLET_KNOWN_HOSTS: ${{ secrets.DROPLET_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$DROPLET_SSH_KEY" ] || [ -z "$DROPLET_KNOWN_HOSTS" ]; then
+            echo "::error::DROPLET_SSH_KEY or DROPLET_KNOWN_HOSTS is missing."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DROPLET_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$DROPLET_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          {
+            echo "Host droplet"
+            echo "  HostName $DROPLET_HOST"
+            echo "  User ${{ vars.DROPLET_USER || 'root' }}"
+            echo "  IdentityFile ~/.ssh/id_deploy"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+          } > ~/.ssh/config
+
+      - name: Deploy
+        if: steps.secrets.outputs.ready == 'true'
+        run: DEPLOY_SSH_TARGET=droplet bash scripts/ci-deploy-public.sh
+
+      - name: Check the public site
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          curl -fsS -o /dev/null -w 'https://planethack.space/ %{http_code}\n' https://planethack.space/
+          curl -fsS -o /dev/null -w 'https://planethack.space/feed.json %{http_code}\n' https://planethack.space/feed.json
