@@ -230,4 +230,3 @@ Wire is **SpaceX / GPU / AI model** only (not world politics).
 - `docs/CREATIVE-BRIEF.md` — Planet Hack series look  
 - `docs/DEPLOY-STRIKELIST.md` — deploy checklist  
 - `docs/STYLE-SEEDS.md` — share a style seed  
-- `docs/STATS.md` — whole-repo LOC + session index  
