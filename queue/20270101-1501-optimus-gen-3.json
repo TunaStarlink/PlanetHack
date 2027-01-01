@@ -1,0 +1,20 @@
+{
+  "id": "20270101-1501-optimus-gen-3",
+  "headline": "Tesla posted a video of Optimus Gen 3 and said everything in it is autonomous, with no teleoperation, running on the cameras and the AI compute on the robot.",
+  "caption": "On December 31, Tesla posted a video of Optimus Gen 3 and said everything in it is autonomous, with no teleoperation, running on the cameras and the AI compute on the robot. The video runs about two minutes and 39 seconds and shows two robots playing one-on-one soccer outdoors at Tesla's engineering headquarters in Palo Alto, then two robots carrying a couch across a factory floor. An Optimus engineer identified as Philip says in the video that the robots use only onboard sensors, primarily vision, and that no external sensors or cameras were used in this training. On-screen text says the demonstration highlights a product that is not currently available for sale.",
+  "art_direction": "An Optimus Gen 3 robot.",
+  "plate_type": "data-tunnel",
+  "sources": [
+    {
+      "title": "Optimus Gen 3",
+      "url": "https://x.com/Tesla/status/2138675713834365309",
+      "source": "Tesla"
+    },
+    {
+      "title": "\"No teleop\": Tesla unveils Optimus Gen 3 playing soccer",
+      "url": "https://www.invenglobal.com/articles/30691/no-teleop-tesla-unveils-optimus-gen-3-playing-soccer",
+      "source": "Inven Global"
+    }
+  ],
+  "written_at": "2027-01-01T20:01:52Z"
+}
