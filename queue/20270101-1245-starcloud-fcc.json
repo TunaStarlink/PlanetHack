@@ -1,0 +1,20 @@
+{
+  "id": "20270101-1245-starcloud-fcc",
+  "headline": "The FCC authorized Starcloud to operate up to 88,000 orbital data centers in low-Earth orbit.",
+  "caption": "On December 31 the FCC's Space Bureau granted Starcloud authority to operate a constellation of up to 88,000 data centers in low-Earth orbit. The grant is the agency's second authorization for data centers in space, after last month's approval of SpaceX's request for up to 1 million Starmind orbital compute modules. Starcloud must begin deployment by December 30, 2033, and finish by December 30, 2040.",
+  "art_direction": "A Starcloud orbital data center.",
+  "plate_type": "space-datacenter",
+  "sources": [
+    {
+      "title": "FCC Authorizes a Second Set of Data Centers in Space",
+      "url": "https://docs.fcc.gov/public/attachments/DOC-428724A1.txt",
+      "source": "FCC"
+    },
+    {
+      "title": "Starcloud, Inc., Application for License for Starcloud Orbital Data Center System",
+      "url": "https://www.fcc.gov/document/fcc-authorizes-starcloud-data-centers-space",
+      "source": "FCC"
+    }
+  ],
+  "written_at": "2027-01-01T17:45:00Z"
+}
