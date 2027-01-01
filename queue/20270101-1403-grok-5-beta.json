@@ -1,0 +1,20 @@
+{
+  "id": "20270101-1403-grok-5-beta",
+  "headline": "SpaceX opened the Grok 5 beta, a 1.8 trillion parameter model trained on 220,000 NVIDIA GPUs in 11 days.",
+  "caption": "On December 31, SpaceX Super Intelligence opened a beta of Grok 5, a 1.8 trillion parameter looped transformer trained on 100 trillion tokens. It is the first model on the company's new C++ stack, and the training run took 11 days on 220,000 NVIDIA GPUs. The company said Grok 5 exceeds all publicly available models on real-world SpaceX and Tesla engineering benchmarks, with TeslaBench listed at 85.3 percent and a high-effort score of 94.8 percent on its guidance, navigation, and control evaluation for reusable rockets. Its launch table lists a score of 60 on the Artificial Analysis Intelligence Index.",
+  "art_direction": "An NVIDIA GB300 NVL72 rack.",
+  "plate_type": "data-tunnel",
+  "sources": [
+    {
+      "title": "Introducing Grok 5",
+      "url": "https://spacexsi.com/news/grok-5",
+      "source": "SpaceX Super Intelligence"
+    },
+    {
+      "title": "SpaceXSI opens Grok 5 beta, claiming top results on SpaceX and Tesla engineering tests",
+      "url": "https://siliconangle.com/2026/12/31/spacexsi-opens-grok-5-beta-claiming-top-results-on-spacex-and-tesla-engineering-tests/",
+      "source": "SiliconANGLE"
+    }
+  ],
+  "written_at": "2027-01-01T19:03:25Z"
+}
