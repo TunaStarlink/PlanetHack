@@ -1,6 +1,6 @@
 """X publish: one post with the plate image and its caption.
 
-The plate link is not posted, and there is no second post. One attempt per call:
+The plate page is the last line of that post. There is no second post. One attempt per call:
 a refusal (403, 429, anything) stops the run and is raised, never retried with
 reworded text. A run that already has a post is never posted again. Posts with
 OAuth 2.0 (services/x_auth.py).
@@ -56,7 +56,7 @@ def plate_url_for(run_id: str | None) -> str | None:
 
 
 def build_main_post(meta: dict[str, Any] | None = None) -> str:
-    """Main X body: the Tuna Starlink caption only. No link, no hashtags."""
+    """Caption, then the plate page on its own line. No hashtags. No second post."""
     meta = meta or {}
     from services.xai_chat import _clean_post_body
 
@@ -73,11 +73,16 @@ def build_main_post(meta: dict[str, Any] | None = None) -> str:
     body = _clean_post_body(body, _TWEET_MAX) or "A live story from the wire."
     body = re.sub(r"https?://\S+", "", re.sub(r"#\w+", "", body))
     body = re.sub(r"[ \t]{2,}", " ", body).strip()
-    return _clip(body or "A live story from the wire.", _TWEET_MAX)
+    url = plate_url_for(str(meta.get("run_id") or ""))
+    if not url:
+        return _clip(body or "A live story from the wire.", _TWEET_MAX)
+    tail = "\n\n" + url
+    body = _clip(body or "A live story from the wire.", _TWEET_MAX - len(tail))
+    return body + tail
 
 
 def build_link_reply(run_id: str | None) -> str | None:
-    """No reply is posted. The plate link stays off X."""
+    """No reply is posted. The plate link is the last line of the main post."""
     del run_id
     return None
 
@@ -302,6 +307,6 @@ def preview_post(run_id: str) -> dict[str, Any]:
         "events_source": meta.get("events_source"),
         "limits": {
             "chars_per_tweet": _TWEET_MAX,
-            "note": "One post: the caption on the image. No plate link. No second post.",
+            "note": "One post: the caption, then the plate page. No second post.",
         },
     }

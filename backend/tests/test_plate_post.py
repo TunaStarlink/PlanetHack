@@ -1,4 +1,4 @@
-"""The X post is one caption on the image. No plate link and no second post. The two-hour trigger is not the old peak window."""
+"""The X post is the caption, then the plate page. No second post. The two-hour trigger is not the old peak window."""
 
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ SHORT = re.compile(r"^https://planethack\.space/p/[0-9A-Za-z]{7}$")
 
 
 class PlatePostText(unittest.TestCase):
-    """One post. The plate page still has a URL. That URL is not a reply."""
+    """One post. The plate page is the last line. It is not a reply."""
 
-    def test_post_has_no_link_and_there_is_no_reply(self) -> None:
+    def test_post_ends_with_the_plate_page(self) -> None:
         text = build_main_post(
             {
                 "run_id": "20261112_125109",
@@ -37,17 +37,19 @@ class PlatePostText(unittest.TestCase):
         assert url is not None
         self.assertRegex(url, SHORT)
         self.assertNotIn("20261112", url)
-        self.assertNotIn("http", text)
-        self.assertNotIn("planethack.space", text)
+        self.assertTrue(text.endswith("\n\n" + url))
+        self.assertNotIn("x.co", text)
         self.assertNotIn("#notag", text)
         self.assertIn("The dish heard it first.", text)
         self.assertIsNone(build_link_reply("20261112_125109"))
 
-    def test_long_caption_is_clipped_with_no_link(self) -> None:
+    def test_long_caption_keeps_the_plate_page(self) -> None:
         caption = "Starship stacked on the pad and the booster walked out. " * 100
         text = build_main_post({"run_id": "abc_DEF-1", "caption": caption})
+        url = plate_url_for("abc_DEF-1")
+        assert url is not None
         self.assertLessEqual(len(text), 4000)
-        self.assertNotIn("http", text)
+        self.assertTrue(text.endswith("\n\n" + url))
 
     def test_bad_run_id_has_no_reply_link(self) -> None:
         self.assertIsNone(plate_url_for("bad id"))

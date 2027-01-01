@@ -64,8 +64,14 @@ class PostThenReply(unittest.TestCase):
         upload, post = self.calls
         self.assertTrue(upload[0].endswith("/2/media/upload"))
         self.assertEqual(upload[1]["data"], {"media_category": "tweet_image"})
-        self.assertEqual(post[1]["json"], {"text": "Dish caught the burn.", "media": {"media_ids": ["77"]}})
-        self.assertNotIn("planethack.space", post[1]["json"]["text"])
+        self.assertEqual(
+            post[1]["json"],
+            {
+                "text": "Dish caught the burn.\n\nhttps://planethack.space/p/AbC1234",
+                "media": {"media_ids": ["77"]},
+            },
+        )
+        self.assertTrue(post[1]["json"]["text"].endswith("https://planethack.space/p/AbC1234"))
         self.assertNotIn("reply", post[1]["json"])
         self.assertEqual(out["x_post_id"], "100")
         self.assertIsNone(out["x_reply_id"])
