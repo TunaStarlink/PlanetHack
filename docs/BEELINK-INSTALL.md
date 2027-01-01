@@ -60,14 +60,13 @@ XAI_CHAT_MODEL=grok-4-1-fast-non-reasoning
 XAI_IMAGE_MODEL=grok-imagine-image-quality
 XAI_IMAGE_RESOLUTION=1k
 DEFAULT_STYLE=data-tunnel
-EVENTS_SOURCE=stream
 
-# SCHEDULE_ENABLED stays false. true posts every 2 hours with no click.
+# Generate reads queue/ on branch grokbot-news. It does not fetch RSS or search X.
+# SCHEDULE_ENABLED stays false. The timer does not generate or post.
 # A site deploy does not set it. See docs/DEPLOY-ACTIONS.md.
 SCHEDULE_ENABLED=false
-# After a Generate someone started. Does not arm the timer.
-AUTO_PUBLISH=true
-X_SEARCH_ENABLED=false
+# Unused. The Post button is the only way onto X.
+AUTO_PUBLISH=false
 
 # X — posting-account user tokens (a developer app shared with another account is OK)
 X_ACCOUNT_HANDLE=@<handle>
@@ -179,7 +178,7 @@ Survives container exits; Docker Desktop must be running.
 | WSL service after reboot | Docker Desktop “Start when you log in”, **or** Task Scheduler → `wsl -e systemctl --user start tuna-starlink` at logon |
 | Always-on container | Docker Desktop autostart + `docker compose up -d` |
 
-**Data persistence (already on disk):** `art/`, `backend/.env.local`, `art/.news_stream.json` — independent of Grok.
+**Data persistence (already on disk):** `art/`, `backend/.env.local`, and `art/.grokbot_queue.json` (queue ids already drawn). Independent of the Grok session. The routine's queue files live on branch `grokbot-news`, not on this disk.
 
 ---
 
@@ -187,9 +186,9 @@ Survives container exits; Docker Desktop must be running.
 
 1. Open `http://127.0.0.1:8091` (Docker) or `:8010` (native/service)  
 2. Health: **xai** + **x** green  
-3. Studio → Run once  
-4. Gallery → confirm PNG + Tuna Starlink caption  
-5. If `AUTO_PUBLISH=true`, check the posting account on X  
+3. Studio → **Generate** on one plate type. An empty queue does nothing  
+4. Gallery → confirm PNG and the queue caption  
+5. **Post to X** from the gallery tile when that plate should go out  
 
 Starlink tip: each run downloads **one image** (~0.5 MB). No model weights over the link.
 
@@ -199,9 +198,9 @@ Starlink tip: each run downloads **one image** (~0.5 MB). No model weights over 
 
 | Env | Meaning |
 |---|---|
-| `SCHEDULE_ENABLED=false` | Required. The unit may serve the Studio. It does not generate or post on a timer. A site deploy does not change this. |
-| `SCHEDULE_ENABLED=true` | Unattended. Minute 0 of every second hour the process generates a plate and posts it to `X_ACCOUNT_HANDLE`. `AUTO_PUBLISH` does not gate this. Do not set it to deploy the site. Steven has to ask for it. |
-| `AUTO_PUBLISH=true` | After a Generate someone started, also post. It does not start the timer. |
+| `SCHEDULE_ENABLED=false` | Required. The unit serves the Studio. It does not generate or post on a timer. A site deploy does not change this. |
+| `SCHEDULE_ENABLED=true` | The timer starts and stays idle. It does not generate and does not post. Leave the flag false. Ask Steven before changing it. |
+| `AUTO_PUBLISH` | Unused. Generate does not post. The Post button is the only way onto X. |
 
 **Cost ballpark (cheap Imagine model):**
 
@@ -212,11 +211,11 @@ Starlink tip: each run downloads **one image** (~0.5 MB). No model weights over 
 
 ## 7. X post behavior
 
-- **Main:** image + **Tuna Starlink caption** (event + take + plate, ~500–1,200 chars, **no hashtags**)  
-- **Reply:** none  
-- Art-director brief stays in local `meta.json` / gallery only  
+- **Main:** the image, the queue caption, then the plate page on its own line. No hashtags.
+- **Reply:** none.
+- The picture is the style skin. `art_direction` from the queue file is stored in `meta.json` and is not sent to Imagine.
 
-Wire is **SpaceX / GPU / AI model** only (not world politics).
+The routine writes the story. The Studio does not pick one.
 
 ---
 

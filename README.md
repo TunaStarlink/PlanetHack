@@ -1,6 +1,6 @@
 # Planet Hack
 
-Cool tech wire (**SpaceX / Tesla / xAI / NVIDIA / AI**) → **newest story first** → **Grok art director** → **xAI Imagine** (neon matrix CGI) → Studio gallery → X.
+A Grok routine writes one finished news post onto branch `grokbot-news`. Studio **Generate** draws that story as a plate. **Post to X** sends the image, the caption, and the plate page.
 
 Series look: hacker-movie **3D digital cyberspace / hacking the planet**.  
 Home host: **the Beelink SER9** on Starlink (also runs fine on a laptop).
@@ -11,14 +11,15 @@ Home host: **the Beelink SER9** on Starlink (also runs fine on a laptop).
 
 ## Product
 
-Each run:
+The routine commits `queue/<YYYYMMDD-HHMM>-<slug>.json` on `grokbot-news`. One file is one story: `headline`, `caption`, `plate_type`, `sources`, and `art_direction`. When nothing is worth a plate, it writes nothing. The Studio does not fetch RSS and does not search X.
 
-1. **Ingest** lean cool-tech RSS (**3 feeds**, last ~3 days) into `art/.news_stream.json` — drop stories older than **72h**; block soft “photo of the day” features
-2. **Single story** — prefer **official X brand posts** (SpaceX / Tesla / NVIDIA / xAI …) when `X_SEARCH_ENABLED`; else newest RSS. Only **visualizable events** (launch, splashdown, chip/silicon, model release) — not games, IR, or academic marketing
-3. **Art director** (Grok) metaphors that story into **one neon-night matrix plate** (cyan / magenta / acid-green on void black — not god-ray “heaven” CGI)
-4. **Imagine** (`grok-imagine-image-quality`, ~$0.05 1K / ~$0.07 2K, landscape 16:9)
-5. Save `art/<run_id>/art.png` + `meta.json`
-6. **X post** from Studio tile modal (or `AUTO_PUBLISH`) — image + **Tuna Starlink caption** (~500–1,200 chars: the event, why it matters, the plate as neon art). Facts stay source-only (no invented dates/orbits). **No hashtags**, no reply. Giveaways / air-show ads / IR do not generate.
+Each plate type has its own **Generate** button.
+
+1. **Queue.** Generate reads the oldest unused file for that plate type. An empty queue does nothing.
+2. **Imagine** (`grok-imagine-image-quality`, ~$0.05 at 1K, landscape 16:9). The picture is that style's skin in `backend/prompts/styles.yaml`. A headline that names a ship or a Tesla puts that object in the frame. `art_direction` is stored on the run and is not sent to Imagine.
+3. **Caption.** The queue caption, with the old robot poem taken out. The app does not rewrite it.
+4. Save `art/<run_id>/art.png` and `meta.json`. The file is marked used in `art/.grokbot_queue.json` only after the image is saved. A failed image leaves the file in the queue.
+5. **Post to X** is a separate button. One post: the image, the caption, then `https://planethack.space/p/<code>` on its own line. Seven letters and digits. **No hashtags.** No reply. Generate does not post.
 
 Downloads: `planethack_<run_id>.png`.
 
@@ -35,7 +36,7 @@ Downloads: `planethack_<run_id>.png`.
 
 A Cybertruck, Cybercab, FSD cabin, or Optimus story uses the clear plate of Signal Cathedral, Data Space, Data Tunnel, or Rootkit City, and the object is in the frame. The walk is those four clear plates.
 
-Studio dropdown for manual runs (schedule **off** by default).  
+Each type's Generate button takes the next queued file for that plate. The schedule stays off.  
 Share new styles: [`docs/STYLE-SEEDS.md`](docs/STYLE-SEEDS.md).
 
 ---
@@ -45,7 +46,7 @@ Share new styles: [`docs/STYLE-SEEDS.md`](docs/STYLE-SEEDS.md).
 ```bash
 cd ~/PlanetHack
 cp backend/.env.example backend/.env.local
-# fill keys — see .env section below
+# settings only — keys are sealed, see the .env section below
 
 make backend     # http://127.0.0.1:8010  (dev only — dies with the shell)
 make frontend    # http://127.0.0.1:5174  (proxies /api → :8010)
@@ -93,7 +94,7 @@ make install-public    # pnpm install
 make public            # http://127.0.0.1:5175
 ```
 
-A push to `local` publishes this Studio onto `~/PlanetHack` and restarts `tuna-starlink.service` at http://127.0.0.1:8010/. A push to `main` publishes the public page to the droplet. Neither one turns posting on. `SCHEDULE_ENABLED` stays `false`; if it is `true`, do not restart the unit. [`docs/DEPLOY-ACTIONS.md`](docs/DEPLOY-ACTIONS.md). `make frontend` stays the Vite preview on port 5174.
+A push to `local` publishes this Studio onto `~/PlanetHack` and restarts `tuna-starlink.service` at http://127.0.0.1:8010/. A push to `main` publishes the public page to the droplet. Neither one turns posting on. `SCHEDULE_ENABLED` stays `false`. The timer does not generate or post. [`docs/DEPLOY-ACTIONS.md`](docs/DEPLOY-ACTIONS.md). `make frontend` stays the Vite preview on port 5174.
 
 A live box is refreshed with `scripts/sync-public-site.sh`. It reads `deploy/public/.env` (`PUBLIC_HOST`, `PUBLIC_SSH`), which is not committed. `ui` copies the built page. `plate` copies one plate's feed and image. It does not change Caddy or compose. A push to `main` does the same `ui` copy from GitHub Actions ([`docs/DEPLOY-ACTIONS.md`](docs/DEPLOY-ACTIONS.md)). That workflow also leaves Caddy and compose alone.
 
@@ -112,19 +113,18 @@ Settings only. Keys never go in an env file: `XAI_API_KEY` and the X keys are se
 DRY_RUN=false
 ART_STORAGE_PATH=../art
 
-XAI_CHAT_MODEL=grok-4-1-fast-reasoning
+XAI_CHAT_MODEL=grok-4-1-fast-non-reasoning
 XAI_IMAGE_MODEL=grok-imagine-image-quality
 XAI_IMAGE_RESOLUTION=1k
 XAI_IMAGE_SIZE=1792x1024
 XAI_IMAGE_ASPECT_RATIO=16:9
 
 DEFAULT_STYLE=data-tunnel
-EVENTS_SOURCE=stream
 
-# Lean free RSS. TTL avoids re-download every generate.
-RSS_INGEST_TTL_MINUTES=20
-# X Recent Search is PAID. When ON: prefer official brand posts (primary-only).
-# Publish still works with search OFF (RSS caption = source text only).
+# Generate reads queue/ on branch grokbot-news.
+# These wire settings are still in the env file. Generate does not read them.
+EVENTS_SOURCE=stream
+RSS_INGEST_TTL_MINUTES=45
 X_SEARCH_ENABLED=false
 X_SEARCH_PRIMARY_ONLY=true
 X_SEARCH_TTL_MINUTES=120
@@ -134,14 +134,13 @@ EDGE_TEXT=xai
 LEMONADE_URL=http://127.0.0.1:13305
 LEMONADE_MODEL=Qwen3-4B-GGUF
 
-# SCHEDULE_ENABLED stays false. true posts every 2 hours with no click.
+# Stays false. The timer does not generate or post.
 # A site deploy does not set it. See docs/DEPLOY-ACTIONS.md.
 SCHEDULE_ENABLED=false
-# After a Generate someone started. Does not arm the timer.
-AUTO_PUBLISH=true
+# Unused. The Post button is the only way onto X.
+AUTO_PUBLISH=false
 
 # --- X posting account ---
-# post+media only by default; search is X_SEARCH_ENABLED (off).
 X_ACCOUNT_HANDLE=@<handle>
 ```
 
@@ -156,12 +155,12 @@ written to an env file.
 
 | Step | Content |
 |---|---|
-| Main | Image + **Tuna Starlink caption** — event + take + plate, ~500–1,200 chars, **no hashtags** |
+| Main | Image, the queue caption, then the plate page on its own line. **No hashtags.** |
 | Reply | none |
 
-Stored on each run: `x_url`, `x_post_id`, `stream_slug`, `events_source` in `meta.json`.
+Stored on each run: `x_url`, `x_post_id`, `grokbot_id`, `events_source` (`grokbot-queue`) in `meta.json`.
 
-**Studio** → gallery tile → modal → **Fullscreen** (whole monitor, ← → stack) or **Post to X**, or enable `AUTO_PUBLISH=true` after generate.
+**Studio** → gallery tile → modal → **Fullscreen** (whole monitor, ← → stack) or **Post to X**. Generate does not post.
 
 ---
 
@@ -169,12 +168,10 @@ Stored on each run: `x_url`, `x_post_id`, `stream_slug`, `events_source` in `met
 
 ```env
 SCHEDULE_ENABLED=false
-AUTO_PUBLISH=true
-EVENTS_SOURCE=stream
-X_SEARCH_ENABLED=false
+AUTO_PUBLISH=false
 ```
 
-No background fires while `SCHEDULE_ENABLED` is false. Leave it false. A site deploy does not turn it on. Click **Generate** when you want a piece; with `AUTO_PUBLISH` it posts after that click. No X search. **~$0.05–0.07 xAI per intentional generate** (quality Imagine dominates; set `XAI_IMAGE_MODEL=grok-imagine-image` for ~$0.02 cheap runs).
+Leave `SCHEDULE_ENABLED` false. A site deploy does not turn it on. With it true, the timer starts and stays idle: it does not generate and does not post. Click **Generate** on a style when you want a plate. Click **Post to X** when that plate should go out. **~$0.05 xAI per intentional generate** at 1K (quality Imagine; `grok-imagine-image` is the cheap run, about $0.02).
 
 ---
 
@@ -185,11 +182,11 @@ No background fires while `SCHEDULE_ENABLED` is false. Leave it false. A site de
 | GET | `/api/health` | disk, xAI, X |
 | GET | `/api/styles` | style list |
 | POST | `/api/generate` | `{ "style": "data-tunnel", "wait": false }` |
-| GET | `/api/pipeline` | current run + news stream stats |
+| GET | `/api/pipeline` | current run |
 | GET | `/api/gallery` | runs |
 | GET | `/api/gallery/{id}/image` | PNG (`planethack_<id>.png`) |
 | GET | `/api/publish/status` | X credentials ready? |
-| POST | `/api/publish/x` | `{ "run_id": "…" }` — image + Tuna Starlink caption |
+| POST | `/api/publish/x` | `{ "run_id": "…" }` — image, caption, then the plate page |
 
 ```bash
 DRY_RUN=1 ART_STORAGE_PATH=./art python worker/run_once.py --style data-tunnel
@@ -212,7 +209,7 @@ DRY_RUN=1 ART_STORAGE_PATH=./art python worker/run_once.py --style data-tunnel
 ## Layout
 
 ```text
-backend/     FastAPI + pipeline + cool-tech stream + X publish
+backend/     FastAPI + pipeline + Grok queue + X publish
 frontend/    Studio control plane (generate + gallery + Post to X)
 worker/      one-shot CLI
 deploy/      systemd unit (tuna-starlink.service)
