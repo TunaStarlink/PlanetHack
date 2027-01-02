@@ -1,0 +1,20 @@
+{
+  "id": "20270102-1002-tesla-q4-deliveries",
+  "headline": "Tesla produced 506,455 vehicles and delivered 511,037 in the fourth quarter of 2026, and called the quarter a record for production, deliveries, and energy storage deployments.",
+  "caption": "On January 2, Tesla said it produced 506,455 vehicles and delivered 511,037 in the fourth quarter of 2026, and deployed 20.7 GWh of energy storage products, a record for production, deliveries, and deployments. Model 3 and Model Y accounted for 503,307 of the deliveries, and other models, a group that includes Cybercab and Semi, accounted for 7,730. For the full year, Tesla produced 1,830,990 vehicles and delivered 1,835,718, and energy storage deployments were 56.7 GWh. The delivery totals exclude vehicles deployed into the Robotaxi Network.",
+  "art_direction": "A Tesla Model 3.",
+  "plate_type": "data-tunnel",
+  "sources": [
+    {
+      "title": "Tesla Fourth Quarter 2026 Production, Deliveries & Deployments",
+      "url": "https://markets.ft.com/data/announce/detail?dockey=600-202701020908BIZWIRE_USPRX____20270102_BW957657-1",
+      "source": "Tesla"
+    },
+    {
+      "title": "Tesla Posts Record Year as Q4 Deliveries Jump 22% to 511,037",
+      "url": "https://eletric-vehicles.com/tesla/tesla-posts-record-year-as-q4-deliveries-jump-22-to-511037/",
+      "source": "EV"
+    }
+  ],
+  "written_at": "2027-01-02T15:02:56Z"
+}
