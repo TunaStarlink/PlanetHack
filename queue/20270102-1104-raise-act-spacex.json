@@ -1,0 +1,20 @@
+{
+  "id": "20270102-1104-raise-act-spacex",
+  "headline": "New York's RAISE Act took effect on January 1, and the state listed SpaceX Super Intelligence LLC among the large frontier AI developers that have registered.",
+  "caption": "On January 1, Governor Kathy Hochul said New York's Responsible AI Safety and Education Act is in effect. Frontier AI developers operating in New York must report critical safety incidents to the Office of Digital Innovation, Governance, Integrity, and Trust within 72 hours, and must notify authorities within 24 hours if an incident poses an imminent risk of death or serious physical injury. The office published six companies that have registered as large frontier developers: Anthropic PBC, Google LLC, Meta Platforms, Inc., Microsoft Corporation, OpenAI OpCo, LLC, and SpaceX Super Intelligence LLC. Large frontier developers must also publish AI safety frameworks and file quarterly assessments of catastrophic risks.",
+  "art_direction": "SpaceX Super Intelligence.",
+  "plate_type": "signal-cathedral",
+  "sources": [
+    {
+      "title": "Governor Hochul Holds AI Developers Accountable as New York's Nation-Leading RAISE Act Now in Effect",
+      "url": "https://www.governor.ny.gov/news/governor-hochul-holds-ai-developers-accountable-new-yorks-nation-leading-raise-act-now-effect",
+      "source": "New York"
+    },
+    {
+      "title": "All six big AI developers join New York's register as public reports open",
+      "url": "https://thenextweb.com/news/new-york-ai-register-six-developers-public-reports",
+      "source": "TNW"
+    }
+  ],
+  "written_at": "2027-01-02T16:04:45Z"
+}
